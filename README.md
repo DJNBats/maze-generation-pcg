@@ -18,7 +18,7 @@ O enunciado completo está em [`docs/enunciado-Generating_Content-2026.pdf`](doc
 | R06 | Comparar o desempenho dos algoritmos através de experiências | Obrigatório | ✅ |
 | R07 | Implementar uma função de fitness para o algoritmo baseado em pesquisa | Obrigatório | ✅ |
 | R08 | Desenvolver uma interface gráfica em Unity para visualizar os resultados | Obrigatório | ✅ |
-| R09 | Implementar obstáculos, portas ou chaves | Extensão | ☐ |
+| R09 | Implementar obstáculos, portas ou chaves | Extensão | ✅ |
 | R10 | Desenvolver agentes inteligentes (NPCs) | Extensão | ☐ |
 | R11 | Implementar dificuldade adaptativa | Extensão | ✅ |
 | R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | 🟡 registo pronto, falta o questionário |
@@ -43,6 +43,7 @@ Abre `Assets/Scenes/MazeScene.unity` e carrega em **Play**. A aplicação (`Maze
 | `solving.csv` | 1 linha por labirinto × solver: nós explorados, iterações, fronteira máx., tempo, caminho |
 | `ga_convergence.csv` | melhor/média da fitness por geração |
 | `diversity.csv` | diversidade (distância de Hamming média entre pares) |
+| `lock_key.csv` | portas e chaves: passos diretos vs. com chaves, desvio, estados explorados |
 | `summary_*.csv` | média, desvio-padrão, mín. e máx. por algoritmo × dimensão (× solver) |
 
 Depois, para gerar tabelas (Markdown) e gráficos para o relatório:
@@ -53,7 +54,7 @@ python Experiments/analyze.py
 ```
 
 ### Testes
-**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (40 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade).
+**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (54 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade).
 
 ## Algoritmos
 
@@ -70,6 +71,12 @@ python Experiments/analyze.py
 - `TargetDifficulty` — aproximar o perfil-alvo de um nível de dificuldade
 
 **Pós-processamento** — *braiding* (remove becos → caminhos alternativos) e colocação da entrada/saída (cantos, mais distante, diâmetro).
+
+**Portas e chaves — R09** (`Puzzles/LockAndKey.cs`):
+- As portas são colocadas em passagens do caminho de solução que são *pontes* (sem elas a saída fica inalcançável), por isso não podem ser contornadas, mesmo em labirintos com ciclos.
+- A chave *i* é colocada na zona acessível com as portas *i..k* fechadas, de preferência na zona nova depois da porta *i−1* (sequência) e, na estratégia `MaxDetour`, entre as células mais afastadas do caminho. A solubilidade fica garantida por construção.
+- `KeyDoorSolver` — agente que faz BFS no espaço de estados (célula, chaves apanhadas) e encontra o percurso mais curto que apanha as chaves; usado para validar e para medir o **desvio** imposto pelas chaves.
+- Níveis: Fácil 0, Médio 1, Difícil 2, Expert 3 portas. No jogo, a chave abre a porta da mesma cor; o registo do jogador inclui chaves apanhadas e tentativas de passar portas trancadas.
 
 **Resolução** (`Solving`) — BFS, DFS, Dijkstra (heap binário) e A\* (Manhattan).
 
@@ -88,6 +95,34 @@ python Experiments/analyze.py
 | Profundidade dos becos | comprimento dos ramos sem saída até à interseção mais próxima |
 | Pontuação de dificuldade | 30% dimensão + 25% solução + 20% decisões + 15% becos + 10% ausência de ciclos |
 | Diversidade | distância de Hamming normalizada entre paredes, média sobre pares |
+
+## Estrutura do repositório
+
+```
+Assets/
+  Scripts/
+    Core/                      MazeGrid, interfaces, Union-Find, heap
+    Generation/Constructive/   Backtracker, Prim, Kruskal, Recursive Division
+    Generation/SearchBased/    Algoritmo Genético e funções de fitness
+    Solving/                   BFS, DFS, Dijkstra, A*
+    Metrics/                   Métricas, diversidade, estatística, dados do jogador
+    Difficulty/                Perfis de dificuldade e dificuldade adaptativa
+    Puzzles/                   Portas e chaves (gerador, solver, métricas)
+    Experiments/               ExperimentRunner (CSV)
+    Visualization/             MazeView (chão texturado + paredes numa única mesh)
+    Gameplay/                  PlayerController
+    UI/                        MazeApp (painel IMGUI)
+    Editor/                    Janela Tools ▸ Maze PCG ▸ Experiências
+  Tests/EditMode/              Testes NUnit
+  Scenes/MazeScene.unity
+Experiments/
+  analyze.py                   Tabelas e gráficos a partir dos CSV
+  results/                     CSVs exportados pelas experiências (+ plots/)
+  playtests/                   Registo das tentativas dos jogadores
+docs/
+  enunciado-...pdf             Enunciado do trabalho
+  relatorio/RELATORIO.md       Rascunho do relatório
+```
 
 ## Como abrir o projeto no Unity
 
