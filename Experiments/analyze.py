@@ -13,6 +13,7 @@ Produz em <results>/plots:
   - solvers_<métrica>.png                         (comparação dos solvers por dimensão)
   - ga_convergence.png                            (fitness média do melhor indivíduo por geração)
   - hist_solution_ratio.png                       (distribuição do comprimento relativo da solução)
+  - expressive_range.png                          (análise de expressividade: becos × comprimento da solução)
 """
 import sys
 from pathlib import Path
@@ -149,6 +150,23 @@ def main():
     ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(PLOTS / "hist_solution_ratio.png", dpi=150)
+    plt.close(fig)
+
+    # ---- expressive range (análise de expressividade): 1 ponto por labirinto ----
+    sizes = sorted(gen["size"].unique())
+    fig, axes = plt.subplots(1, len(sizes), figsize=(5.5 * len(sizes), 5))
+    axes = axes if len(sizes) > 1 else [axes]
+    for ax, size in zip(axes, sizes):
+        for name, g in gen[gen["size"] == size].groupby("algorithm", sort=False):
+            ax.scatter(g["dead_end_ratio"], g["solution_ratio"], s=14, alpha=0.7, label=name)
+        ax.set_title(f"{size}×{size}")
+        ax.set_xlabel("Rácio de becos sem saída")
+        ax.grid(alpha=0.3)
+    axes[0].set_ylabel("Solução / nº de células")
+    axes[-1].legend(fontsize=7)
+    fig.suptitle("Expressive range: cada ponto é um labirinto")
+    fig.tight_layout()
+    fig.savefig(PLOTS / "expressive_range.png", dpi=150)
     plt.close(fig)
 
     # ---- convergência do GA ----
