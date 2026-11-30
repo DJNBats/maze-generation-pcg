@@ -65,7 +65,7 @@ docs/
 
 1. Clonar o repositório.
 2. No **Unity Hub** → **Add** → **Add project from disk** → selecionar a pasta do repositório.
-3. Escolher a versão do Unity da equipa (recomendado Unity 6 LTS). Na primeira abertura o Unity cria `ProjectSettings/` e `Packages/` — **devem ser commitados**.
+3. Usar a versão do Unity da equipa: **Unity 6.6 (6000.6.11f1)**. Todos os membros devem usar a mesma versão. Na primeira abertura o Unity cria `ProjectSettings/` e `Packages/` — **devem ser commitados**.
 4. Em *Edit → Project Settings → Editor* confirmar **Version Control: Visible Meta Files** e **Asset Serialization: Force Text**.
 
 > As pastas `Library/`, `Temp/`, `Logs/` e `UserSettings/` são geradas localmente e estão no `.gitignore`.
