@@ -1,7 +1,9 @@
 {
     "name": "MazePCG",
     "rootNamespace": "MazePCG",
-    "references": [],
+    "references": [
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
