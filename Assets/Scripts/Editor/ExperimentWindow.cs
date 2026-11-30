@@ -5,6 +5,7 @@ using System.Linq;
 using MazePCG.Experiments;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
+using MazePCG.Puzzles;
 using MazePCG.Solving;
 using UnityEditor;
 using UnityEngine;
@@ -25,6 +26,8 @@ namespace MazePCG.EditorTools
         };
         private readonly GeneticConfig ga = new GeneticConfig();
         private string lastResult = "";
+        private int lockKeyDoors = 2;
+        private KeyPlacementStrategy keyPlacement = KeyPlacementStrategy.MaxDetour;
 
         private static string OutputDir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Experiments", "results"));
 
@@ -59,6 +62,11 @@ namespace MazePCG.EditorTools
             }
 
             EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Portas e chaves (R09)", EditorStyles.boldLabel);
+            lockKeyDoors = EditorGUILayout.IntSlider("Portas por labirinto", lockKeyDoors, 0, 6);
+            keyPlacement = (KeyPlacementStrategy)EditorGUILayout.EnumPopup("Colocação das chaves", keyPlacement);
+
+            EditorGUILayout.Space();
             EditorGUILayout.HelpBox($"Os CSV são gravados em:\n{OutputDir}\n\nDepois: python Experiments/analyze.py", MessageType.Info);
 
             if (GUILayout.Button("Correr experiências", GUILayout.Height(32))) Run();
@@ -88,6 +96,8 @@ namespace MazePCG.EditorTools
                 SeedsPerConfig = seeds,
                 BaseSeed = baseSeed,
                 Genetic = ga.Clone(),
+                LockKeyDoors = lockKeyDoors,
+                KeyPlacement = keyPlacement,
                 OutputDirectory = OutputDir
             };
 

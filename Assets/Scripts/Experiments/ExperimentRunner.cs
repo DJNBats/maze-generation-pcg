@@ -9,6 +9,7 @@ using MazePCG.Core;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
+using MazePCG.Puzzles;
 using MazePCG.Solving;
 
 namespace MazePCG.Experiments
@@ -27,6 +28,11 @@ namespace MazePCG.Experiments
         public int BaseSeed = 1000;
         public GeneticConfig Genetic = new GeneticConfig();
         public string OutputDirectory = "Experiments/results";
+
+        /// <summary>Portas colocadas em cada labirinto para a experiência de portas e chaves (0 = desligada).</summary>
+        public int LockKeyDoors = 2;
+
+        public KeyPlacementStrategy KeyPlacement = KeyPlacementStrategy.MaxDetour;
     }
 
     /// <summary>
@@ -50,6 +56,7 @@ namespace MazePCG.Experiments
         private readonly StringBuilder solvingCsv = new StringBuilder();
         private readonly StringBuilder convergenceCsv = new StringBuilder();
         private readonly StringBuilder diversityCsv = new StringBuilder();
+        private readonly StringBuilder lockKeyCsv = new StringBuilder();
 
         private readonly Dictionary<string, List<double>> genSamples = new Dictionary<string, List<double>>();
         private readonly Dictionary<string, List<double>> solveSamples = new Dictionary<string, List<double>>();
@@ -86,6 +93,7 @@ namespace MazePCG.Experiments
             solvingCsv.AppendLine("algorithm,size,seed,solver,success,path_length,optimal_length,nodes_explored,nodes_generated,iterations,max_frontier,time_ms,explored_ratio");
             convergenceCsv.AppendLine("algorithm,size,seed,generation,best_fitness,avg_fitness");
             diversityCsv.AppendLine("algorithm,size,mazes,mean_pairwise_distance");
+            lockKeyCsv.AppendLine("algorithm,size,seed,doors_requested,doors_placed,solvable,base_steps,steps_with_keys,detour,detour_ratio,states_explored,place_ms,solve_ms");
 
             var variants = Variants();
             int total = variants.Count * Config.Sizes.Length * Config.SeedsPerConfig;
@@ -112,6 +120,8 @@ namespace MazePCG.Experiments
                     var m = MazeMetrics.Compute(maze);
                     mazes.Add(maze);
                     RecordGeneration(generator, size, seed, sw.Elapsed.TotalMilliseconds, m);
+
+                    if (Config.LockKeyDoors > 0) RecordLockKey(name, size, seed, maze);
 
                     foreach (var st in Config.Solvers)
                     {
@@ -186,6 +196,22 @@ namespace MazePCG.Experiments
             AddSample(genSamples, genKeys, key, "difficulty_score", m.DifficultyScore);
         }
 
+        private void RecordLockKey(string algorithm, int size, int seed, MazeGrid maze)
+        {
+            var sw = Stopwatch.StartNew();
+            var layout = LockKeyGenerator.Place(maze, Config.LockKeyDoors, seed, Config.KeyPlacement);
+            sw.Stop();
+            var lk = LockKeyMetrics.Compute(maze, layout);
+            lockKeyCsv.AppendLine(string.Join(",", Q(algorithm), I(size), I(seed), I(Config.LockKeyDoors), I(lk.Doors),
+                lk.Solvable ? "1" : "0", I(lk.BaseSteps), I(lk.StepsWithKeys), I(lk.Detour), F(lk.DetourRatio),
+                I(lk.StatesExplored), F(sw.Elapsed.TotalMilliseconds), F(lk.SolveMs)));
+
+            string key = $"{algorithm}|{size}";
+            AddSample(genSamples, genKeys, key, "lk_solvable", lk.Solvable ? 1 : 0);
+            AddSample(genSamples, genKeys, key, "lk_detour", lk.Detour);
+            AddSample(genSamples, genKeys, key, "lk_detour_ratio", lk.DetourRatio);
+        }
+
         private void RecordSolve(string algorithm, int size, int seed, SolveResult r, MazeMetrics m)
         {
             float exploredRatio = (float)r.NodesExplored / (size * size);
@@ -238,6 +264,7 @@ namespace MazePCG.Experiments
             Write("solving.csv", solvingCsv.ToString());
             Write("ga_convergence.csv", convergenceCsv.ToString());
             Write("diversity.csv", diversityCsv.ToString());
+            if (Config.LockKeyDoors > 0) Write("lock_key.csv", lockKeyCsv.ToString());
             Write("summary_generation.csv", Summary(genSamples, genKeys, "algorithm,size"));
             Write("summary_solving.csv", Summary(solveSamples, solveKeys, "algorithm,size,solver"));
         }

@@ -11,6 +11,7 @@ using MazePCG.Gameplay;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
+using MazePCG.Puzzles;
 using MazePCG.Solving;
 using MazePCG.Visualization;
 using UnityEngine;
@@ -47,6 +48,8 @@ namespace MazePCG.UI
         private bool useDifficulty;
         private DifficultyLevel level = DifficultyLevel.Medium;
         private readonly GeneticConfig gaConfig = new GeneticConfig();
+        private int doors;
+        private bool keysFarFromPath = true;
 
         // ---------- estado ----------
         private MazeView view;
@@ -56,6 +59,8 @@ namespace MazePCG.UI
         private string generatorName = "";
         private double generationMs;
         private GeneticRunStats gaStats;
+        private LockKeyLayout locks = new LockKeyLayout();
+        private LockKeyMetrics lockMetrics;
         private Texture2D gaChart;
         private Task<GenerationOutput> generationTask;
         private volatile int gaGeneration;
@@ -140,6 +145,8 @@ namespace MazePCG.UI
             public double Ms;
             public GeneticRunStats Ga;
             public string Note;
+            public LockKeyLayout Locks = new LockKeyLayout();
+            public LockKeyMetrics LockMetrics;
         }
 
         private void StartGeneration(DifficultyProfile forcedProfile = null)
@@ -156,16 +163,20 @@ namespace MazePCG.UI
             float braidFraction = braid;
             var place = placement;
             var profile = forcedProfile ?? (useDifficulty ? DifficultyPresets.Get(level) : null);
+            int doorCount = doors;
+            var keyStrategy = keysFarFromPath ? KeyPlacementStrategy.MaxDetour : KeyPlacementStrategy.Random;
 
             gaGeneration = 0;
             gaBest = 0;
             message = "A gerar…";
             generationTask = Task.Run(() =>
-                Generate(type, fitness, ga, w, h, seed, braidFraction, place, profile, (g, f) => { gaGeneration = g + 1; gaBest = f; }));
+                Generate(type, fitness, ga, w, h, seed, braidFraction, place, profile, doorCount, keyStrategy,
+                    (g, f) => { gaGeneration = g + 1; gaBest = f; }));
         }
 
         private static GenerationOutput Generate(GeneratorType type, FitnessType fitness, GeneticConfig ga, int w, int h, int seed,
-            float braidFraction, ExitPlacement place, DifficultyProfile profile, Action<int, double> progress)
+            float braidFraction, ExitPlacement place, DifficultyProfile profile, int doorCount, KeyPlacementStrategy keyStrategy,
+            Action<int, double> progress)
         {
             var output = new GenerationOutput();
             var sw = Stopwatch.StartNew();
@@ -175,6 +186,7 @@ namespace MazePCG.UI
                 var result = DifficultyMazeFactory.Generate(profile, type, seed, 10, ga);
                 output.Maze = result.Maze;
                 output.Metrics = result.Metrics;
+                output.Locks = result.Locks;
                 string baseName = type == GeneratorType.Genetic ? $"Genetic [Target({profile.Name})]" : GeneratorFactory.Create(type).Name;
                 output.Name = $"{baseName} · {profile.Name}";
                 output.Note = $"{profile.Name}: {result.Attempts} tentativa(s), seed {result.SeedUsed}, " +
@@ -192,7 +204,10 @@ namespace MazePCG.UI
                 output.Metrics = MazeMetrics.Compute(output.Maze);
                 output.Name = generator.Name;
                 output.Ga = (generator as GeneticMazeGenerator)?.LastRun;
+                output.Locks = LockKeyGenerator.Place(output.Maze, doorCount, seed, keyStrategy);
             }
+
+            if (output.Locks.Count > 0) output.LockMetrics = LockKeyMetrics.Compute(output.Maze, output.Locks);
 
             output.Ms = sw.Elapsed.TotalMilliseconds;
             return output;
@@ -215,12 +230,15 @@ namespace MazePCG.UI
             generatorName = o.Name;
             generationMs = o.Ms;
             gaStats = o.Ga;
+            locks = o.Locks;
+            lockMetrics = o.LockMetrics;
             BuildGaChart();
             lastSolve = null;
             comparison.Clear();
             message = o.Note ?? "";
 
             view.Build(maze);
+            view.BuildLocks(locks);
             view.FitCamera(cam, (PanelWidth + 20f) * uiScale);
             if (adaptiveMode) StartPlaying();
         }
@@ -239,6 +257,17 @@ namespace MazePCG.UI
             view.ClearOverlay();
             if (animated) animation = StartCoroutine(Animate(lastSolve));
             else ShowResult(lastSolve);
+        }
+
+        private void SolveWithKeys()
+        {
+            if (maze == null) return;
+            StopAnimation();
+            StopPlaying();
+            view.ResetLocks();
+            lastSolve = KeyDoorSolver.Solve(maze, locks);
+            view.ClearOverlay();
+            animation = StartCoroutine(Animate(lastSolve));
         }
 
         private void ShowResult(SolveResult r)
@@ -329,8 +358,8 @@ namespace MazePCG.UI
                 Width = maze.Width,
                 Height = maze.Height,
                 Seed = seed,
-                OptimalSteps = metrics.SolutionSteps
-            });
+                OptimalSteps = lockMetrics != null && lockMetrics.Solvable ? lockMetrics.StepsWithKeys : metrics.SolutionSteps
+            }, locks);
             lastRun = null;
         }
 
@@ -356,6 +385,13 @@ namespace MazePCG.UI
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(playLogPath));
+                if (File.Exists(playLogPath))
+                {
+                    string first;
+                    using (var r = new StreamReader(playLogPath)) first = r.ReadLine();
+                    if (first != PlayerRunStats.CsvHeader) // formato antigo: guarda à parte e começa um ficheiro novo
+                        File.Move(playLogPath, Path.ChangeExtension(playLogPath, $".old-{DateTime.Now:yyyyMMddHHmmss}.csv"));
+                }
                 bool header = !File.Exists(playLogPath);
                 using (var w = new StreamWriter(playLogPath, true))
                 {
@@ -441,7 +477,7 @@ namespace MazePCG.UI
             {
                 level = (DifficultyLevel)GUILayout.Toolbar((int)level, LevelLabels);
                 var p = DifficultyPresets.Get(level);
-                GUILayout.Label($"{p.Width}×{p.Height}, braid {p.BraidFraction:0.00}, saída: {p.ExitPlacement}", Small());
+                GUILayout.Label($"{p.Width}×{p.Height}, braid {p.BraidFraction:0.00}, saída: {p.ExitPlacement}, portas: {p.Doors}", Small());
             }
             else
             {
@@ -454,6 +490,8 @@ namespace MazePCG.UI
                 braid = FloatSlider("Braid (ciclos)", braid, 0f, 1f);
                 GUILayout.Label("Entrada / saída");
                 placement = (ExitPlacement)GUILayout.Toolbar((int)placement, PlacementLabels);
+                doors = IntSlider("Portas e chaves", doors, 0, 6);
+                if (doors > 0) keysFarFromPath = GUILayout.Toggle(keysFarFromPath, " Chaves longe do caminho (máx. desvio)");
             }
 
             GUILayout.BeginHorizontal();
@@ -485,6 +523,11 @@ namespace MazePCG.UI
             Row("Viragens no caminho", metrics.TurnsOnPath.ToString());
             Row("Profundidade média dos becos", $"{metrics.MeanDeadEndDepth:0.00} (máx {metrics.MaxDeadEndDepth})");
             Row("Pontuação de dificuldade", $"{metrics.DifficultyScore:0.000}");
+            if (lockMetrics != null)
+            {
+                Row("Portas / chaves", $"{lockMetrics.Doors} ({(lockMetrics.Solvable ? "solúvel" : "SEM SOLUÇÃO")})");
+                Row("Passos com chaves", $"{lockMetrics.StepsWithKeys} (+{lockMetrics.Detour}, ×{lockMetrics.DetourRatio:0.00})");
+            }
 
             if (gaStats != null)
             {
@@ -513,6 +556,12 @@ namespace MazePCG.UI
             if (lastSolve != null)
                 GUILayout.Label($"{lastSolve.Solver}: caminho {lastSolve.PathLength}, explorados {lastSolve.NodesExplored}, " +
                                 $"fronteira máx {lastSolve.MaxFrontierSize}, {lastSolve.ElapsedMs:0.000} ms", Small());
+
+            if (locks.Count > 0)
+            {
+                GUILayout.Label("BFS/DFS/Dijkstra/A* ignoram as portas. O agente abaixo procura no espaço (célula, chaves).", Small());
+                if (GUILayout.Button("Resolver com chaves (animar)")) SolveWithKeys();
+            }
 
             if (GUILayout.Button("Comparar todos os solvers")) CompareSolvers();
             if (comparison.Count > 0)
@@ -543,6 +592,7 @@ namespace MazePCG.UI
                 string state = playing ? "a jogar" : s.Completed ? "<color=#7f7>SAÍDA ENCONTRADA</color>" : "desistiu";
                 GUILayout.Label($"{state} · {s.TimeSeconds:0.0}s · {s.Moves} movimentos (ótimo {s.OptimalSteps}) · " +
                                 $"becos {s.DeadEndEntries} · recuos {s.Backtracks}" +
+                                (s.Doors > 0 ? $" · chaves {s.KeysCollected}/{s.Doors} · portas trancadas {s.LockedDoorBumps}" : "") +
                                 (playing ? "" : $" · eficiência {s.Efficiency:P0}"), Rich());
             }
             GUILayout.Label("Tentativas gravadas em Experiments/playtests/playtests.csv", Small());

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MazePCG.Core;
 using MazePCG.Metrics;
+using MazePCG.Puzzles;
 using MazePCG.Visualization;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -28,16 +29,22 @@ namespace MazePCG.Gameplay
 
         private MazeGrid maze;
         private MazeView view;
+        private LockKeyLayout locks;
+        private int keyMask;
         private Vector2Int previous;
         private readonly HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
         private float startTime = -1f;
         private Vector2Int heldDir;
         private float nextRepeat;
 
-        public void Begin(MazeGrid maze, MazeView view, PlayerRunStats stats)
+        public void Begin(MazeGrid maze, MazeView view, PlayerRunStats stats, LockKeyLayout locks = null)
         {
             this.maze = maze;
             this.view = view;
+            this.locks = locks;
+            keyMask = 0;
+            stats.Doors = locks?.Count ?? 0;
+            view.ResetLocks();
             Stats = stats;
             Cell = maze.Start;
             previous = new Vector2Int(-1, -1);
@@ -107,6 +114,13 @@ namespace MazePCG.Gameplay
             var next = Cell + dir;
             if (!maze.IsOpen(Cell, next)) return;
 
+            int door = locks != null && locks.Count > 0 ? locks.DoorBetween(maze, maze.Index(Cell), maze.Index(next)) : -1;
+            if (door >= 0 && (keyMask & (1 << door)) == 0)
+            {
+                Stats.LockedDoorBumps++; // porta trancada: falta a chave
+                return;
+            }
+
             if (startTime < 0f) startTime = Time.time;
             Stats.Moves++;
             if (next == previous) Stats.Backtracks++;
@@ -117,6 +131,15 @@ namespace MazePCG.Gameplay
             view.PaintEndpoints();
             previous = Cell;
             Cell = next;
+
+            int key = locks != null && locks.Count > 0 ? locks.KeyAt(maze, maze.Index(Cell)) : -1;
+            if (key >= 0 && (keyMask & (1 << key)) == 0)
+            {
+                keyMask |= 1 << key;
+                Stats.KeysCollected++;
+                view.SetKeyVisible(key, false);
+                view.SetDoorVisible(key, false); // a porta correspondente abre-se
+            }
 
             if (Cell == maze.Exit)
             {

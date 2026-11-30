@@ -19,12 +19,17 @@ namespace MazePCG.Metrics
         public int DeadEndEntries;
         public int Backtracks;
         public int UniqueCellsVisited;
+        public int Doors;
+        public int KeysCollected;
+
+        /// <summary>Tentativas de atravessar uma porta sem a chave.</summary>
+        public int LockedDoorBumps;
 
         /// <summary>Passos ótimos / passos dados (1 = caminho perfeito).</summary>
         public float Efficiency => Moves > 0 ? Math.Min(1f, (float)OptimalSteps / Moves) : 0f;
 
         public static string CsvHeader =>
-            "timestamp,generator,difficulty,width,height,seed,completed,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells";
+            "timestamp,generator,difficulty,width,height,seed,completed,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells,doors,keys_collected,locked_door_bumps";
 
         public string ToCsv()
         {
@@ -32,7 +37,8 @@ namespace MazePCG.Metrics
             return string.Join(",",
                 DateTime.Now.ToString("s", c), Generator, Difficulty, Width.ToString(c), Height.ToString(c), Seed.ToString(c),
                 Completed ? "1" : "0", TimeSeconds.ToString("0.00", c), Moves.ToString(c), OptimalSteps.ToString(c),
-                Efficiency.ToString("0.000", c), DeadEndEntries.ToString(c), Backtracks.ToString(c), UniqueCellsVisited.ToString(c));
+                Efficiency.ToString("0.000", c), DeadEndEntries.ToString(c), Backtracks.ToString(c), UniqueCellsVisited.ToString(c),
+                Doors.ToString(c), KeysCollected.ToString(c), LockedDoorBumps.ToString(c));
         }
     }
 }
