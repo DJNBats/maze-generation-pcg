@@ -13,6 +13,7 @@ Produz em <results>/plots:
   - solvers_<métrica>.png                         (comparação dos solvers por dimensão)
   - ga_convergence.png                            (fitness média do melhor indivíduo por geração)
   - hist_solution_ratio.png                       (distribuição do comprimento relativo da solução)
+  - lockkey_*.png, tabelas_portas_chaves.md       (desvio imposto pelas chaves, R09)
   - expressive_range.png                          (análise de expressividade: becos × comprimento da solução)
 """
 import sys
@@ -168,6 +169,18 @@ def main():
     fig.tight_layout()
     fig.savefig(PLOTS / "expressive_range.png", dpi=150)
     plt.close(fig)
+
+    # ---- portas e chaves (R09) ----
+    lk_path = RESULTS / "lock_key.csv"
+    if lk_path.exists():
+        lk = pd.read_csv(lk_path)
+        if not lk.empty:
+            tl = mean_std_table(lk, ["algorithm", "size"], ["doors_placed", "base_steps", "steps_with_keys", "detour", "detour_ratio", "states_explored"])
+            tl = tl.merge(lk.groupby(["algorithm", "size"], sort=False)["solvable"].mean().rename("solvable_rate").reset_index(),
+                          on=["algorithm", "size"])
+            (PLOTS / "tabelas_portas_chaves.md").write_text(to_markdown(tl), encoding="utf-8")
+            grouped_bars(lk, "detour_ratio", "Passos com chaves / passos diretos", "algorithm", "lockkey_detour_ratio.png")
+            grouped_bars(lk, "states_explored", "Estados explorados (célula, chaves)", "algorithm", "lockkey_states.png")
 
     # ---- convergência do GA ----
     conv_path = RESULTS / "ga_convergence.csv"

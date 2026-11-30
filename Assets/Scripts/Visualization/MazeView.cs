@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MazePCG.Core;
+using MazePCG.Puzzles;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -25,7 +26,19 @@ namespace MazePCG.Visualization
         public Color PathColor = new Color(1.00f, 0.80f, 0.20f);
         public Color TrailColor = new Color(0.80f, 0.72f, 0.95f);
 
+        /// <summary>Cor de cada par porta/chave (o índice é o id da chave).</summary>
+        public static readonly Color[] LockColors =
+        {
+            new Color(1.00f, 0.55f, 0.10f), new Color(0.85f, 0.25f, 0.85f), new Color(0.10f, 0.75f, 0.85f),
+            new Color(0.45f, 0.85f, 0.15f), new Color(0.60f, 0.38f, 0.20f), new Color(0.20f, 0.35f, 0.90f),
+            new Color(0.95f, 0.40f, 0.50f), new Color(0.55f, 0.55f, 0.55f)
+        };
+
         public MazeGrid Maze { get; private set; }
+
+        private readonly List<GameObject> doorObjects = new List<GameObject>();
+        private readonly List<GameObject> keyObjects = new List<GameObject>();
+        private Material[] lockMaterials;
 
         private GameObject floor;
         private GameObject walls;
@@ -40,6 +53,7 @@ namespace MazePCG.Visualization
         {
             Maze = maze;
             EnsureMaterials();
+            ClearLocks();
             BuildFloor();
             BuildWalls();
             ClearOverlay();
@@ -90,6 +104,78 @@ namespace MazePCG.Visualization
         private void LateUpdate()
         {
             if (dirty) Apply();
+            foreach (var k in keyObjects)
+                if (k != null && k.activeSelf) k.transform.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
+        }
+
+        // ------------------------------------------------------------------ portas e chaves (R09)
+
+        /// <summary>Cria as portas (blocos coloridos na passagem) e as chaves (losangos a rodar) do layout.</summary>
+        public void BuildLocks(LockKeyLayout layout)
+        {
+            ClearLocks();
+            if (layout == null || layout.Count == 0 || Maze == null) return;
+
+            if (lockMaterials == null)
+            {
+                var shader = FindShader("Standard", "Universal Render Pipeline/Lit", "Unlit/Color");
+                lockMaterials = new Material[LockColors.Length];
+                for (int i = 0; i < LockColors.Length; i++) lockMaterials[i] = new Material(shader) { color = LockColors[i] };
+            }
+
+            foreach (var d in layout.Doors)
+            {
+                var door = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                door.name = $"Door {d.KeyId}";
+                Destroy(door.GetComponent<Collider>());
+                door.transform.SetParent(transform, false);
+                var mid = (CellToWorld(d.A) + CellToWorld(d.B)) * 0.5f - transform.position;
+                door.transform.localPosition = new Vector3(mid.x, WallHeight * 0.5f, mid.z);
+                bool acrossX = d.A.x != d.B.x;
+                door.transform.localScale = acrossX
+                    ? new Vector3(WallThickness * 1.6f, WallHeight * 0.95f, 0.92f)
+                    : new Vector3(0.92f, WallHeight * 0.95f, WallThickness * 1.6f);
+                door.GetComponent<MeshRenderer>().sharedMaterial = lockMaterials[d.KeyId % lockMaterials.Length];
+                doorObjects.Add(door);
+            }
+
+            foreach (var k in layout.Keys)
+            {
+                var key = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                key.name = $"Key {k.Id}";
+                Destroy(key.GetComponent<Collider>());
+                key.transform.SetParent(transform, false);
+                key.transform.localPosition = CellToWorld(k.Cell, 0.35f) - transform.position;
+                key.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+                key.transform.localScale = Vector3.one * 0.32f;
+                key.GetComponent<MeshRenderer>().sharedMaterial = lockMaterials[k.Id % lockMaterials.Length];
+                keyObjects.Add(key);
+            }
+        }
+
+        public void SetDoorVisible(int keyId, bool visible)
+        {
+            if (keyId >= 0 && keyId < doorObjects.Count) doorObjects[keyId].SetActive(visible);
+        }
+
+        public void SetKeyVisible(int keyId, bool visible)
+        {
+            if (keyId >= 0 && keyId < keyObjects.Count) keyObjects[keyId].SetActive(visible);
+        }
+
+        /// <summary>Volta a mostrar todas as portas e chaves (início de uma tentativa).</summary>
+        public void ResetLocks()
+        {
+            foreach (var d in doorObjects) d.SetActive(true);
+            foreach (var k in keyObjects) k.SetActive(true);
+        }
+
+        private void ClearLocks()
+        {
+            foreach (var d in doorObjects) Destroy(d);
+            foreach (var k in keyObjects) Destroy(k);
+            doorObjects.Clear();
+            keyObjects.Clear();
         }
 
         private void EnsureMaterials()
@@ -203,6 +289,8 @@ namespace MazePCG.Visualization
             if (wallMesh != null) Destroy(wallMesh);
             if (floorMaterial != null) Destroy(floorMaterial);
             if (wallMaterial != null) Destroy(wallMaterial);
+            if (lockMaterials != null)
+                foreach (var m in lockMaterials) Destroy(m);
         }
     }
 }
