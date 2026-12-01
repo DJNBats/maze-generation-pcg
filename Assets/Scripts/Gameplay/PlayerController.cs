@@ -77,6 +77,17 @@ namespace MazePCG.Gameplay
             Finished?.Invoke(Stats);
         }
 
+        /// <summary>Termina a tentativa porque foi atingido o limite de tempo da sessão de teste (R12).</summary>
+        public void TimeOut()
+        {
+            if (!Running) return;
+            Running = false;
+            Stats.Completed = false;
+            Stats.TimedOut = true;
+            Stats.TimeSeconds = Elapsed;
+            Finished?.Invoke(Stats);
+        }
+
         /// <summary>O jogador já apanhou a chave com este id (a porta correspondente está aberta).</summary>
         public bool HasKey(int id) => id >= 0 && id < 31 && (keyMask & (1 << id)) != 0;
 

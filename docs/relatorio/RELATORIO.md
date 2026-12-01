@@ -152,7 +152,62 @@ desvio-padrão das métricas), onde o GA é claramente o menos diverso.
   dados dos jogadores.
 
 ## 8. Gameplay and User Evaluation
-Testes com jogadores (questionário) e análise dos resultados: tempo até à saída, nº de movimentos, entradas em becos sem saída, dificuldade percebida, satisfação.
+
+### 8.1 Objetivos
+
+Os testes com jogadores verificam se as medidas estruturais e o modelo de dificuldade correspondem à experiência real
+de navegação. As questões são quatro:
+- **Q1:** A dificuldade percebida acompanha os níveis e a pontuação de dificuldade?
+- **Q2:** Os jogadores distinguem os geradores?
+- **Q3:** As medidas objetivas de navegação acompanham a perceção?
+- **Q4:** As portas, os guardas e a dificuldade adaptativa melhoram a experiência?
+
+O protocolo completo está em [`docs/playtests/PROTOCOLO.md`](../playtests/PROTOCOLO.md).
+
+### 8.2 Método
+
+- **Desenho:** intra-sujeitos. Cada participante joga um labirinto de treino e depois três blocos:
+  - **A:** 4 geradores em 20×20, sem portas nem guardas.
+  - **B:** os níveis Fácil, Médio e Difícil.
+  - **C:** 3 labirintos com dificuldade adaptativa.
+- **Contrabalançamento:** dentro dos blocos A e B, a ordem segue quadrados latinos de Williams indexados pelo número do
+  participante. Ficam equilibradas a posição e o efeito de transporte de 1.ª ordem.
+- **Seeds:** variam com o participante, para que as conclusões digam respeito ao gerador e não a um labirinto concreto.
+- **Tentativas:** uma por labirinto, com um limite de 5 minutos. Ser apanhado por um guarda termina a tentativa.
+- **Medidas objetivas:** registadas automaticamente: tempo, movimentos, eficiência (passos ótimos / passos dados),
+  entradas em becos, recuos, chaves e portas trancadas, vezes visto por um guarda.
+- **Medidas subjetivas:** depois de cada labirinto, 5 perguntas de Likert de 1 a 5 (dificuldade, gosto, sentir-se
+  perdido, frustração, vontade de repetir). No fim, um questionário com a experiência prévia, a opinião sobre as
+  mecânicas e o labirinto preferido.
+- **Execução:** a aplicação conduz a sessão e esconde os nomes dos geradores e as métricas.
+- **Análise:** descritiva (médias ± desvio-padrão, correlações de Spearman), feita com
+  `Experiments/analyze_playtests.py`.
+
+### 8.3 Participantes
+
+*A preencher depois das sessões:* número de participantes, datas e experiência prévia em jogos e puzzles (questionário
+final).
+
+### 8.4 Resultados
+
+*A preencher com as tabelas e os gráficos gerados por `analyze_playtests.py` em `Experiments/playtests/analysis/`:*
+- Resumo por condição (`tabelas_playtests.md`).
+- **Q1:** ordenação dos níveis e correlação entre a dificuldade percebida e a pontuação de dificuldade
+  (`pt_perceived_vs_score.png`).
+- **Q2:** comparação dos geradores (`pt_blocks.png`) e labirinto preferido.
+- **Q3:** correlações entre a perceção e as medidas objetivas.
+- **Q4:** questionário final e evolução do bloco adaptativo (`pt_adaptive.png`).
+
+### 8.5 Limitações
+
+- A amostra é pequena e de conveniência.
+- A vista de cima mostra o labirinto inteiro, por isso a dificuldade depende do planeamento e não da memória espacial.
+- A ordem dos blocos é fixa.
+- O bloco B varia vários fatores ao mesmo tempo.
+- Cada conceito é medido com uma só pergunta.
+- O investigador está presente durante o jogo.
+
+A secção 9 do protocolo discute estes pontos.
 
 ## 9. Discussion
 Discussão dos resultados, vantagens e limitações de cada algoritmo.

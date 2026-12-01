@@ -21,7 +21,7 @@ O enunciado completo está em [`docs/enunciado-Generating_Content-2026.pdf`](doc
 | R09 | Implementar obstáculos, portas ou chaves | Extensão | ✅ |
 | R10 | Desenvolver agentes inteligentes (NPCs) | Extensão | ✅ |
 | R11 | Implementar dificuldade adaptativa | Extensão | ✅ |
-| R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | 🟡 registo pronto, falta o questionário |
+| R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | 🟡 sessão guiada, questionário, protocolo e análise prontos; faltam as sessões com jogadores |
 
 ## Como usar
 
@@ -31,8 +31,36 @@ Abre `Assets/Scenes/MazeScene.unity` e carrega em **Play**. A aplicação (`Maze
 - **Geração** — escolher o algoritmo, dimensão, seed, *braid* (ciclos), colocação da entrada/saída, ou um **nível de dificuldade** (Fácil → Expert). No GA escolhe-se a função de fitness e os parâmetros; a curva de convergência aparece no painel.
 - **Métricas** — todas as métricas estruturais do labirinto gerado.
 - **Resolução** — animar BFS / DFS / Dijkstra / A\* (células exploradas a azul, caminho a amarelo) e comparar os 4 solvers numa tabela.
-- **Jogar** — setas/WASD. Regista tempo, movimentos, entradas em becos e recuos em `Experiments/playtests/playtests.csv`. Com **dificuldade adaptativa** o labirinto seguinte ajusta-se ao desempenho.
+- **Jogar** — setas/WASD. Regista tempo, movimentos, entradas em becos, recuos e as métricas do labirinto em `Experiments/playtests/playtests.csv`. Com **dificuldade adaptativa** o labirinto seguinte ajusta-se ao desempenho.
+- **Teste com jogadores (R12)** — sessão guiada para um participante (ver abaixo).
 - **Experiências** — corre a bateria completa sem bloquear a interface.
+
+### Testes com jogadores (R12)
+No painel **"Teste com jogadores (R12)"** escolhe-se o código do participante (é sugerido o próximo livre: P01, P02, …)
+e carrega-se em **Iniciar sessão**. A partir daí o painel só mostra o jogo e os questionários, sem nomes de geradores
+nem métricas:
+
+1. **Treino** — 1 labirinto pequeno com 1 porta e 1 guarda; não entra na análise.
+2. **Bloco A** — 4 geradores (Backtracker, Prim, Recursive Division, GA) em 20×20, sem portas nem guardas.
+3. **Bloco B** — níveis Fácil, Médio e Difícil.
+4. **Bloco C** — 3 labirintos com dificuldade adaptativa.
+
+A ordem dentro dos blocos A e B é contrabalançada (quadrados latinos de Williams). Cada labirinto tem uma tentativa e um
+máximo de 5 minutos, seguido de 5 perguntas de 1 a 5: dificuldade, gosto, sentir-se perdido, frustração e vontade de
+repetir. No fim há um questionário final.
+
+O protocolo completo (guião, consentimento, questionário e plano de análise) está em
+[`docs/playtests/PROTOCOLO.md`](docs/playtests/PROTOCOLO.md). Os registos ficam em `Experiments/playtests/`:
+
+| Ficheiro | Conteúdo |
+|---|---|
+| `playtests.csv` | 1 linha por tentativa: participante, condição, métricas do labirinto, resultado, tempo, movimentos, entradas em becos, recuos, chaves, guardas |
+| `questionnaire.csv` | respostas depois de cada labirinto (ligadas à tentativa por `run_id`) |
+| `participants.csv` | questionário final e labirinto preferido |
+
+```bash
+python Experiments/analyze_playtests.py   # tabelas e gráficos em Experiments/playtests/analysis/
+```
 
 ### Experiências (Editor)
 **Tools ▸ Maze PCG ▸ Experiências** — escolher geradores, fitness do GA, dimensões e nº de seeds (30 por omissão). Os CSV vão para `Experiments/results/`:
@@ -55,7 +83,7 @@ python Experiments/analyze.py
 ```
 
 ### Testes
-**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (64 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade, portas e chaves, guardas).
+**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (74 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade, portas e chaves, guardas, contrabalançamento e registos das sessões de teste).
 
 ## Algoritmos
 
@@ -118,19 +146,22 @@ Assets/
     Difficulty/                Perfis de dificuldade e dificuldade adaptativa
     Puzzles/                   Portas e chaves (gerador, solver, métricas)
     Npcs/                      Guardas: máquina de estados, A*, visão, colocação, simulação
+    Playtesting/               Sessões de teste: plano contrabalançado, questionários, registos
     Experiments/               ExperimentRunner (CSV)
     Visualization/             MazeView (chão texturado + paredes numa única mesh)
     Gameplay/                  PlayerController, GuardController
-    UI/                        MazeApp (painel IMGUI)
+    UI/                        MazeApp (painel IMGUI) e MazeApp.Playtest (interface das sessões)
     Editor/                    Janela Tools ▸ Maze PCG ▸ Experiências
   Tests/EditMode/              Testes NUnit
   Scenes/MazeScene.unity
 Experiments/
   analyze.py                   Tabelas e gráficos a partir dos CSV
+  analyze_playtests.py         Análise dos testes com jogadores
   results/                     CSVs exportados pelas experiências (+ plots/)
-  playtests/                   Registo das tentativas dos jogadores
+  playtests/                   Tentativas e questionários dos jogadores (+ analysis/)
 docs/
   enunciado-...pdf             Enunciado do trabalho
+  playtests/PROTOCOLO.md       Protocolo dos testes com jogadores
   relatorio/RELATORIO.md       Rascunho do relatório
 ```
 
