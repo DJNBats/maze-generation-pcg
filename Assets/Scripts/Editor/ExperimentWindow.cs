@@ -28,6 +28,8 @@ namespace MazePCG.EditorTools
         private string lastResult = "";
         private int lockKeyDoors = 2;
         private KeyPlacementStrategy keyPlacement = KeyPlacementStrategy.MaxDetour;
+        private int npcGuards = 2;
+        private int npcSpeedRatio = 2;
 
         private static string OutputDir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Experiments", "results"));
 
@@ -67,6 +69,11 @@ namespace MazePCG.EditorTools
             keyPlacement = (KeyPlacementStrategy)EditorGUILayout.EnumPopup("Colocação das chaves", keyPlacement);
 
             EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Guardas / NPCs (R10)", EditorStyles.boldLabel);
+            npcGuards = EditorGUILayout.IntSlider("Guardas por labirinto", npcGuards, 0, 6);
+            npcSpeedRatio = EditorGUILayout.IntSlider("Passos do jogador por passo do guarda", npcSpeedRatio, 1, 5);
+
+            EditorGUILayout.Space();
             EditorGUILayout.HelpBox($"Os CSV são gravados em:\n{OutputDir}\n\nDepois: python Experiments/analyze.py", MessageType.Info);
 
             if (GUILayout.Button("Correr experiências", GUILayout.Height(32))) Run();
@@ -98,6 +105,8 @@ namespace MazePCG.EditorTools
                 Genetic = ga.Clone(),
                 LockKeyDoors = lockKeyDoors,
                 KeyPlacement = keyPlacement,
+                NpcGuards = npcGuards,
+                NpcPlayerSpeedRatio = npcSpeedRatio,
                 OutputDirectory = OutputDir
             };
 

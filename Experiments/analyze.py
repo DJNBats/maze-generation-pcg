@@ -14,6 +14,7 @@ Produz em <results>/plots:
   - ga_convergence.png                            (fitness média do melhor indivíduo por geração)
   - hist_solution_ratio.png                       (distribuição do comprimento relativo da solução)
   - lockkey_*.png, tabelas_portas_chaves.md       (desvio imposto pelas chaves, R09)
+  - npc_*.png, tabelas_npc.md                     (taxa de captura pelos guardas, R10)
   - expressive_range.png                          (análise de expressividade: becos × comprimento da solução)
 """
 import sys
@@ -181,6 +182,18 @@ def main():
             (PLOTS / "tabelas_portas_chaves.md").write_text(to_markdown(tl), encoding="utf-8")
             grouped_bars(lk, "detour_ratio", "Passos com chaves / passos diretos", "algorithm", "lockkey_detour_ratio.png")
             grouped_bars(lk, "states_explored", "Estados explorados (célula, chaves)", "algorithm", "lockkey_states.png")
+
+    # ---- guardas / NPCs (R10) ----
+    npc_path = RESULTS / "npc.csv"
+    if npc_path.exists():
+        npc = pd.read_csv(npc_path)
+        if not npc.empty:
+            tn = mean_std_table(npc, ["algorithm", "size"], ["player_steps", "times_spotted", "min_distance"])
+            tn = tn.merge(npc.groupby(["algorithm", "size"], sort=False)["caught"].mean().rename("capture_rate").reset_index(),
+                          on=["algorithm", "size"])
+            (PLOTS / "tabelas_npc.md").write_text(to_markdown(tn), encoding="utf-8")
+            grouped_bars(npc, "caught", "Taxa de captura do jogador-robô", "algorithm", "npc_capture_rate.png")
+            grouped_bars(npc, "times_spotted", "Vezes que os guardas viram o jogador", "algorithm", "npc_times_spotted.png")
 
     # ---- convergência do GA ----
     conv_path = RESULTS / "ga_convergence.csv"

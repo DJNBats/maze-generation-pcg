@@ -66,6 +66,20 @@ namespace MazePCG.Gameplay
             Finished?.Invoke(Stats);
         }
 
+        /// <summary>Termina a tentativa porque um guarda apanhou o jogador (R10).</summary>
+        public void Caught()
+        {
+            if (!Running) return;
+            Running = false;
+            Stats.Completed = false;
+            Stats.CaughtByGuard = true;
+            Stats.TimeSeconds = Elapsed;
+            Finished?.Invoke(Stats);
+        }
+
+        /// <summary>O jogador já apanhou a chave com este id (a porta correspondente está aberta).</summary>
+        public bool HasKey(int id) => id >= 0 && id < 31 && (keyMask & (1 << id)) != 0;
+
         public float Elapsed => startTime < 0f ? 0f : Time.time - startTime;
 
         private void Update()

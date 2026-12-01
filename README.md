@@ -19,7 +19,7 @@ O enunciado completo está em [`docs/enunciado-Generating_Content-2026.pdf`](doc
 | R07 | Implementar uma função de fitness para o algoritmo baseado em pesquisa | Obrigatório | ✅ |
 | R08 | Desenvolver uma interface gráfica em Unity para visualizar os resultados | Obrigatório | ✅ |
 | R09 | Implementar obstáculos, portas ou chaves | Extensão | ✅ |
-| R10 | Desenvolver agentes inteligentes (NPCs) | Extensão | ☐ |
+| R10 | Desenvolver agentes inteligentes (NPCs) | Extensão | ✅ |
 | R11 | Implementar dificuldade adaptativa | Extensão | ✅ |
 | R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | 🟡 registo pronto, falta o questionário |
 
@@ -44,6 +44,7 @@ Abre `Assets/Scenes/MazeScene.unity` e carrega em **Play**. A aplicação (`Maze
 | `ga_convergence.csv` | melhor/média da fitness por geração |
 | `diversity.csv` | diversidade (distância de Hamming média entre pares) |
 | `lock_key.csv` | portas e chaves: passos diretos vs. com chaves, desvio, estados explorados |
+| `npc.csv` | guardas: um jogador-robô segue o caminho ótimo; captura, passo da captura, vezes visto, distância mínima |
 | `summary_*.csv` | média, desvio-padrão, mín. e máx. por algoritmo × dimensão (× solver) |
 
 Depois, para gerar tabelas (Markdown) e gráficos para o relatório:
@@ -54,7 +55,7 @@ python Experiments/analyze.py
 ```
 
 ### Testes
-**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (54 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade).
+**Window ▸ General ▸ Test Runner ▸ EditMode ▸ Run All** (64 testes: labirintos perfeitos e solúveis, determinismo por seed, otimalidade dos solvers, métricas, dificuldade, portas e chaves, guardas).
 
 ## Algoritmos
 
@@ -77,6 +78,14 @@ python Experiments/analyze.py
 - A chave *i* é colocada na zona acessível com as portas *i..k* fechadas, de preferência na zona nova depois da porta *i−1* (sequência) e, na estratégia `MaxDetour`, entre as células mais afastadas do caminho. A solubilidade fica garantida por construção.
 - `KeyDoorSolver` — agente que faz BFS no espaço de estados (célula, chaves apanhadas) e encontra o percurso mais curto que apanha as chaves; usado para validar e para medir o **desvio** imposto pelas chaves.
 - Níveis: Fácil 0, Médio 1, Difícil 2, Expert 3 portas. No jogo, a chave abre a porta da mesma cor; o registo do jogador inclui chaves apanhadas e tentativas de passar portas trancadas.
+
+**Guardas / NPCs — R10** (`Npcs/Guards.cs`):
+- Máquina de estados finita: **Patrulha** (rota de ida e volta) → **Perseguição** (vê o jogador) → **Busca** (perdeu-o de vista, anda ao acaso) → **Regresso** (A\* até à rota) → Patrulha.
+- Perceção por linha de visão ao longo de corredores retos (alcance 6); perseguição e regresso com A\* recalculado a cada passo.
+- Os guardas não têm chaves: só atravessam portas que o jogador já abriu (e não veem através de portas fechadas).
+- `GuardPlacer` coloca as rotas longe da entrada e umas das outras (ponto mais distante com aleatoriedade), sem atravessar portas.
+- No jogo, ser apanhado termina a tentativa; o registo inclui quantas vezes o jogador foi visto e se foi apanhado. Níveis: Fácil 0, Médio 1, Difícil 2, Expert 3 guardas.
+- Experiência: um jogador-robô segue o caminho ótimo sem reagir aos guardas, para comparar o "perigo" de cada tipo de labirinto com os mesmos guardas.
 
 **Resolução** (`Solving`) — BFS, DFS, Dijkstra (heap binário) e A\* (Manhattan).
 
@@ -108,9 +117,10 @@ Assets/
     Metrics/                   Métricas, diversidade, estatística, dados do jogador
     Difficulty/                Perfis de dificuldade e dificuldade adaptativa
     Puzzles/                   Portas e chaves (gerador, solver, métricas)
+    Npcs/                      Guardas: máquina de estados, A*, visão, colocação, simulação
     Experiments/               ExperimentRunner (CSV)
     Visualization/             MazeView (chão texturado + paredes numa única mesh)
-    Gameplay/                  PlayerController
+    Gameplay/                  PlayerController, GuardController
     UI/                        MazeApp (painel IMGUI)
     Editor/                    Janela Tools ▸ Maze PCG ▸ Experiências
   Tests/EditMode/              Testes NUnit

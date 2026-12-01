@@ -9,6 +9,7 @@ using MazePCG.Core;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
+using MazePCG.Npcs;
 using MazePCG.Puzzles;
 using MazePCG.Solving;
 
@@ -33,6 +34,12 @@ namespace MazePCG.Experiments
         public int LockKeyDoors = 2;
 
         public KeyPlacementStrategy KeyPlacement = KeyPlacementStrategy.MaxDetour;
+
+        /// <summary>Guardas por labirinto na experiência de NPCs (0 = desligada) — R10.</summary>
+        public int NpcGuards = 2;
+
+        /// <summary>Passos do jogador-robô por cada passo dos guardas.</summary>
+        public int NpcPlayerSpeedRatio = 2;
     }
 
     /// <summary>
@@ -57,6 +64,7 @@ namespace MazePCG.Experiments
         private readonly StringBuilder convergenceCsv = new StringBuilder();
         private readonly StringBuilder diversityCsv = new StringBuilder();
         private readonly StringBuilder lockKeyCsv = new StringBuilder();
+        private readonly StringBuilder npcCsv = new StringBuilder();
 
         private readonly Dictionary<string, List<double>> genSamples = new Dictionary<string, List<double>>();
         private readonly Dictionary<string, List<double>> solveSamples = new Dictionary<string, List<double>>();
@@ -94,6 +102,7 @@ namespace MazePCG.Experiments
             convergenceCsv.AppendLine("algorithm,size,seed,generation,best_fitness,avg_fitness");
             diversityCsv.AppendLine("algorithm,size,mazes,mean_pairwise_distance");
             lockKeyCsv.AppendLine("algorithm,size,seed,doors_requested,doors_placed,solvable,base_steps,steps_with_keys,detour,detour_ratio,states_explored,place_ms,solve_ms");
+            npcCsv.AppendLine("algorithm,size,seed,guards,speed_ratio,player_steps,caught,capture_step,times_spotted,min_distance");
 
             var variants = Variants();
             int total = variants.Count * Config.Sizes.Length * Config.SeedsPerConfig;
@@ -122,6 +131,7 @@ namespace MazePCG.Experiments
                     RecordGeneration(generator, size, seed, sw.Elapsed.TotalMilliseconds, m);
 
                     if (Config.LockKeyDoors > 0) RecordLockKey(name, size, seed, maze);
+                    if (Config.NpcGuards > 0) RecordNpc(name, size, seed, maze, m);
 
                     foreach (var st in Config.Solvers)
                     {
@@ -212,6 +222,18 @@ namespace MazePCG.Experiments
             AddSample(genSamples, genKeys, key, "lk_detour_ratio", lk.DetourRatio);
         }
 
+        private void RecordNpc(string algorithm, int size, int seed, MazeGrid maze, MazeMetrics m)
+        {
+            var layout = GuardPlacer.Place(maze, Config.NpcGuards, seed);
+            var sim = GuardSimulation.Run(maze, layout, m.SolutionPath, seed, Config.NpcPlayerSpeedRatio);
+            npcCsv.AppendLine(string.Join(",", Q(algorithm), I(size), I(seed), I(sim.Guards), I(Config.NpcPlayerSpeedRatio),
+                I(sim.PlayerSteps), sim.Caught ? "1" : "0", I(sim.CaptureStep), I(sim.TimesSpotted), I(sim.MinDistance)));
+
+            string key = $"{algorithm}|{size}";
+            AddSample(genSamples, genKeys, key, "npc_caught", sim.Caught ? 1 : 0);
+            AddSample(genSamples, genKeys, key, "npc_times_spotted", sim.TimesSpotted);
+        }
+
         private void RecordSolve(string algorithm, int size, int seed, SolveResult r, MazeMetrics m)
         {
             float exploredRatio = (float)r.NodesExplored / (size * size);
@@ -265,6 +287,7 @@ namespace MazePCG.Experiments
             Write("ga_convergence.csv", convergenceCsv.ToString());
             Write("diversity.csv", diversityCsv.ToString());
             if (Config.LockKeyDoors > 0) Write("lock_key.csv", lockKeyCsv.ToString());
+            if (Config.NpcGuards > 0) Write("npc.csv", npcCsv.ToString());
             Write("summary_generation.csv", Summary(genSamples, genKeys, "algorithm,size"));
             Write("summary_solving.csv", Summary(solveSamples, solveKeys, "algorithm,size,solver"));
         }
