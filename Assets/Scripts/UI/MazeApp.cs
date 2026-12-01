@@ -12,6 +12,7 @@ using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
 using MazePCG.Npcs;
+using MazePCG.Playtesting;
 using MazePCG.Puzzles;
 using MazePCG.Solving;
 using MazePCG.Visualization;
@@ -27,7 +28,7 @@ namespace MazePCG.UI
     /// Criada automaticamente ao abrir a cena MazeScene (não é preciso configurar nada na cena).
     /// A geração e as experiências correm numa thread separada para a interface não bloquear.
     /// </summary>
-    public class MazeApp : MonoBehaviour
+    public partial class MazeApp : MonoBehaviour
     {
         private const float PanelWidth = 360f;
         private const string SceneName = "MazeScene";
@@ -49,9 +50,9 @@ namespace MazePCG.UI
         private bool useDifficulty;
         private DifficultyLevel level = DifficultyLevel.Medium;
         private readonly GeneticConfig gaConfig = new GeneticConfig();
-        private int doors;
+        private int doors = 2;
         private bool keysFarFromPath = true;
-        private int guardCount;
+        private int guardCount = 1;
 
         // ---------- estado ----------
         private MazeView view;
@@ -119,15 +120,18 @@ namespace MazePCG.UI
 
             string projectRoot = Application.isEditor ? Path.GetFullPath(Path.Combine(Application.dataPath, "..")) : Application.persistentDataPath;
             experimentDir = Path.Combine(projectRoot, "Experiments", "results");
-            playLogPath = Path.Combine(projectRoot, "Experiments", "playtests", "playtests.csv");
+            playLogPath = Path.Combine(projectRoot, "Experiments", "playtests", PlaytestFiles.Runs);
+            InitPlaytest();
         }
 
         private void Start() => StartGeneration();
 
         private void Update()
         {
+            RunDeferred();
             if (generationTask != null && generationTask.IsCompleted) FinishGeneration();
             UpdateGuards();
+            UpdatePlaytest();
 
             var screen = new Vector2Int(Screen.width, Screen.height);
             if (screen != lastScreen)
@@ -162,7 +166,7 @@ namespace MazePCG.UI
             public GuardLayout Guards = new GuardLayout();
         }
 
-        private void StartGeneration(DifficultyProfile forcedProfile = null)
+        private void StartGeneration(DifficultyProfile forcedProfile = null, GeneticConfig forcedGa = null)
         {
             if (generationTask != null) return;
             StopAnimation();
@@ -172,7 +176,7 @@ namespace MazePCG.UI
             currentSeed = seed;
             var type = generatorType;
             var fitness = fitnessType;
-            var ga = gaConfig.Clone();
+            var ga = (forcedGa ?? gaConfig).Clone();
             int w = width, h = height;
             float braidFraction = braid;
             var place = placement;
@@ -259,7 +263,7 @@ namespace MazePCG.UI
             view.BuildLocks(locks);
             BuildGuards();
             view.FitCamera(cam, (PanelWidth + 20f) * uiScale);
-            if (adaptiveMode) StartPlaying();
+            if (adaptiveMode || (session != null && session.Phase == PlaytestPhase.Playing)) StartPlaying();
         }
 
         // =====================================================================================================
@@ -377,9 +381,15 @@ namespace MazePCG.UI
                 Width = maze.Width,
                 Height = maze.Height,
                 Seed = seed,
+                Condition = adaptiveMode ? "adaptive" : useDifficulty ? "level:" + level : "free",
+                DifficultyScore = metrics.DifficultyScore,
+                SolutionLength = metrics.SolutionLength,
+                DeadEnds = metrics.DeadEnds,
+                DecisionsOnPath = metrics.DecisionsOnPath,
                 OptimalSteps = lockMetrics != null && lockMetrics.Solvable ? lockMetrics.StepsWithKeys : metrics.SolutionSteps
             }, locks);
             player.Stats.Guards = guardLayout.Count;
+            session?.Tag(player.Stats);
             lastRun = null;
 
             // os guardas recomeçam nas rotas; só atravessam portas que o jogador já abriu
@@ -451,6 +461,12 @@ namespace MazePCG.UI
         {
             lastRun = stats;
             AppendPlayLog(stats);
+            if (session != null)
+            {
+                session.RunFinished(stats);
+                scroll = Vector2.zero;
+                return;
+            }
             if (!adaptiveMode) return;
 
             float before = adaptive.Level;
@@ -462,20 +478,8 @@ namespace MazePCG.UI
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(playLogPath));
-                if (File.Exists(playLogPath))
-                {
-                    string first;
-                    using (var r = new StreamReader(playLogPath)) first = r.ReadLine();
-                    if (first != PlayerRunStats.CsvHeader) // formato antigo: guarda à parte e começa um ficheiro novo
-                        File.Move(playLogPath, Path.ChangeExtension(playLogPath, $".old-{DateTime.Now:yyyyMMddHHmmss}.csv"));
-                }
-                bool header = !File.Exists(playLogPath);
-                using (var w = new StreamWriter(playLogPath, true))
-                {
-                    if (header) w.WriteLine(PlayerRunStats.CsvHeader);
-                    w.WriteLine(stats.ToCsv());
-                }
+                // um ficheiro com o cabeçalho antigo é guardado à parte e começa-se um novo
+                Csv.AppendRow(playLogPath, PlayerRunStats.CsvHeader, stats.ToCsv());
             }
             catch (Exception e)
             {
@@ -514,6 +518,14 @@ namespace MazePCG.UI
             GUI.matrix = Matrix4x4.Scale(new Vector3(uiScale, uiScale, 1f));
             float screenH = Screen.height / uiScale;
 
+            if (session != null)
+            {
+                // durante uma sessão de teste o participante só vê o jogo e os questionários (sem nomes nem métricas)
+                DrawPlaytestPanel(screenH);
+                DrawLegend(screenH);
+                return;
+            }
+
             GUI.Box(new Rect(10, 10, PanelWidth, screenH - 20), GUIContent.none);
             GUILayout.BeginArea(new Rect(18, 16, PanelWidth - 16, screenH - 32));
             scroll = GUILayout.BeginScrollView(scroll);
@@ -528,6 +540,7 @@ namespace MazePCG.UI
             DrawSolverSection();
             DrawPlaySection();
             GUI.enabled = true;
+            DrawPlaytestSetup();
             DrawExperimentSection();
 
             GUILayout.EndScrollView();

@@ -1,2 +1,2 @@
-timestamp,generator,difficulty,width,height,seed,completed,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells,doors,keys_collected,locked_door_bumps
-2026-11-30T16:06:31,Randomized Prim · Hard,Hard,30,30,989059,0,20.81,34,162,1.000,2,5,28,2,0,18
+timestamp,run_id,participant,block,trial,condition,generator,difficulty,width,height,seed,difficulty_score,solution_length,dead_ends,decisions_on_path,completed,timed_out,caught,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells,doors,keys_collected,locked_door_bumps,guards,times_spotted
+2026-12-01T13:51:15,e2c49ab6d5,P01,practice,1,practice,Randomized Kruskal,custom,10,10,2033,0.579,25,27,12,1,0,0,27.70,80,44,0.550,0,6,38,1,1,1,1,0
