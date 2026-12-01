@@ -1,0 +1,2 @@
+timestamp,generator,difficulty,width,height,seed,completed,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells,doors,keys_collected,locked_door_bumps
+2026-11-30T16:06:31,Randomized Prim · Hard,Hard,30,30,989059,0,20.81,34,162,1.000,2,5,28,2,0,18

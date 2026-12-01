@@ -3,6 +3,7 @@ using MazePCG.Core;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
+using MazePCG.Npcs;
 using MazePCG.Puzzles;
 using Random = System.Random;
 
@@ -36,6 +37,9 @@ namespace MazePCG.Difficulty
         /// <summary>Número de portas trancadas (cada uma com a sua chave) — R09.</summary>
         public int Doors;
 
+        /// <summary>Número de guardas (NPCs) — R10.</summary>
+        public int Guards;
+
         public float TargetSolutionRatio;
         public float TargetDeadEndRatio;
         public float TargetDecisionDensity;
@@ -54,25 +58,25 @@ namespace MazePCG.Difficulty
         {
             new DifficultyProfile
             {
-                Name = "Easy", Doors = 0, Width = 10, Height = 10, BraidFraction = 0.6f, ExitPlacement = ExitPlacement.OppositeCorners,
+                Name = "Easy", Doors = 0, Guards = 0,Width = 10, Height = 10, BraidFraction = 0.6f, ExitPlacement = ExitPlacement.OppositeCorners,
                 TargetSolutionRatio = 0.20f, TargetDeadEndRatio = 0.05f, TargetDecisionDensity = 0.15f, TargetLoopRatio = 0.08f,
                 MinScore = 0.00f, MaxScore = 0.38f
             },
             new DifficultyProfile
             {
-                Name = "Medium", Doors = 1, Width = 20, Height = 20, BraidFraction = 0.25f, ExitPlacement = ExitPlacement.OppositeCorners,
+                Name = "Medium", Doors = 1, Guards = 1,Width = 20, Height = 20, BraidFraction = 0.25f, ExitPlacement = ExitPlacement.OppositeCorners,
                 TargetSolutionRatio = 0.20f, TargetDeadEndRatio = 0.15f, TargetDecisionDensity = 0.25f, TargetLoopRatio = 0.03f,
                 MinScore = 0.38f, MaxScore = 0.55f
             },
             new DifficultyProfile
             {
-                Name = "Hard", Doors = 2, Width = 30, Height = 30, BraidFraction = 0f, ExitPlacement = ExitPlacement.FarthestFromStart,
+                Name = "Hard", Doors = 2, Guards = 2,Width = 30, Height = 30, BraidFraction = 0f, ExitPlacement = ExitPlacement.FarthestFromStart,
                 TargetSolutionRatio = 0.30f, TargetDeadEndRatio = 0.25f, TargetDecisionDensity = 0.35f, TargetLoopRatio = 0f,
                 MinScore = 0.55f, MaxScore = 0.72f
             },
             new DifficultyProfile
             {
-                Name = "Expert", Doors = 3, Width = 40, Height = 40, BraidFraction = 0f, ExitPlacement = ExitPlacement.LongestPath,
+                Name = "Expert", Doors = 3, Guards = 3,Width = 40, Height = 40, BraidFraction = 0f, ExitPlacement = ExitPlacement.LongestPath,
                 TargetSolutionRatio = 0.40f, TargetDeadEndRatio = 0.30f, TargetDecisionDensity = 0.40f, TargetLoopRatio = 0f,
                 MinScore = 0.72f, MaxScore = 1.00f
             }
@@ -100,6 +104,7 @@ namespace MazePCG.Difficulty
                 BraidFraction = L(a.BraidFraction, b.BraidFraction),
                 ExitPlacement = f < 0.5f ? a.ExitPlacement : b.ExitPlacement,
                 Doors = (int)Math.Round(L(a.Doors, b.Doors)),
+                Guards = (int)Math.Round(L(a.Guards, b.Guards)),
                 TargetSolutionRatio = L(a.TargetSolutionRatio, b.TargetSolutionRatio),
                 TargetDeadEndRatio = L(a.TargetDeadEndRatio, b.TargetDeadEndRatio),
                 TargetDecisionDensity = L(a.TargetDecisionDensity, b.TargetDecisionDensity),
@@ -115,6 +120,7 @@ namespace MazePCG.Difficulty
         public MazeGrid Maze;
         public MazeMetrics Metrics;
         public LockKeyLayout Locks = new LockKeyLayout();
+        public GuardLayout Guards = new GuardLayout();
         public DifficultyProfile Profile;
         public int Attempts;
         public int SeedUsed;
@@ -172,6 +178,8 @@ namespace MazePCG.Difficulty
 
             if (best != null && profile.Doors > 0)
                 best.Locks = LockKeyGenerator.Place(best.Maze, profile.Doors, best.SeedUsed);
+            if (best != null && profile.Guards > 0)
+                best.Guards = GuardPlacer.Place(best.Maze, profile.Guards, best.SeedUsed, best.Locks);
             return best;
         }
     }

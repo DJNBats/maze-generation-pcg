@@ -11,6 +11,7 @@ using MazePCG.Gameplay;
 using MazePCG.Generation;
 using MazePCG.Generation.SearchBased;
 using MazePCG.Metrics;
+using MazePCG.Npcs;
 using MazePCG.Puzzles;
 using MazePCG.Solving;
 using MazePCG.Visualization;
@@ -50,6 +51,7 @@ namespace MazePCG.UI
         private readonly GeneticConfig gaConfig = new GeneticConfig();
         private int doors;
         private bool keysFarFromPath = true;
+        private int guardCount;
 
         // ---------- estado ----------
         private MazeView view;
@@ -61,6 +63,8 @@ namespace MazePCG.UI
         private GeneticRunStats gaStats;
         private LockKeyLayout locks = new LockKeyLayout();
         private LockKeyMetrics lockMetrics;
+        private GuardLayout guardLayout = new GuardLayout();
+        private int currentSeed;
         private Texture2D gaChart;
         private Task<GenerationOutput> generationTask;
         private volatile int gaGeneration;
@@ -80,6 +84,13 @@ namespace MazePCG.UI
         private bool adaptiveMode;
         private readonly AdaptiveDifficulty adaptive = new AdaptiveDifficulty();
         private string playLogPath;
+
+        // ---------- NPCs (R10) ----------
+        private readonly List<GuardController> guards = new List<GuardController>();
+        private Transform guardRoot;
+        private float guardStepsPerSecond = 3f;
+        private float guardTimer;
+        private PassFunc guardPass = GuardNavigation.AlwaysPass;
 
         // ---------- experiências ----------
         private int experimentSeeds = 30;
@@ -116,6 +127,7 @@ namespace MazePCG.UI
         private void Update()
         {
             if (generationTask != null && generationTask.IsCompleted) FinishGeneration();
+            UpdateGuards();
 
             var screen = new Vector2Int(Screen.width, Screen.height);
             if (screen != lastScreen)
@@ -147,6 +159,7 @@ namespace MazePCG.UI
             public string Note;
             public LockKeyLayout Locks = new LockKeyLayout();
             public LockKeyMetrics LockMetrics;
+            public GuardLayout Guards = new GuardLayout();
         }
 
         private void StartGeneration(DifficultyProfile forcedProfile = null)
@@ -156,6 +169,7 @@ namespace MazePCG.UI
             StopPlaying();
 
             if (!int.TryParse(seedText, out int seed)) seed = seedText.GetHashCode();
+            currentSeed = seed;
             var type = generatorType;
             var fitness = fitnessType;
             var ga = gaConfig.Clone();
@@ -165,18 +179,19 @@ namespace MazePCG.UI
             var profile = forcedProfile ?? (useDifficulty ? DifficultyPresets.Get(level) : null);
             int doorCount = doors;
             var keyStrategy = keysFarFromPath ? KeyPlacementStrategy.MaxDetour : KeyPlacementStrategy.Random;
+            int guardN = guardCount;
 
             gaGeneration = 0;
             gaBest = 0;
             message = "A gerar…";
             generationTask = Task.Run(() =>
-                Generate(type, fitness, ga, w, h, seed, braidFraction, place, profile, doorCount, keyStrategy,
+                Generate(type, fitness, ga, w, h, seed, braidFraction, place, profile, doorCount, keyStrategy, guardN,
                     (g, f) => { gaGeneration = g + 1; gaBest = f; }));
         }
 
         private static GenerationOutput Generate(GeneratorType type, FitnessType fitness, GeneticConfig ga, int w, int h, int seed,
             float braidFraction, ExitPlacement place, DifficultyProfile profile, int doorCount, KeyPlacementStrategy keyStrategy,
-            Action<int, double> progress)
+            int guardN, Action<int, double> progress)
         {
             var output = new GenerationOutput();
             var sw = Stopwatch.StartNew();
@@ -187,6 +202,7 @@ namespace MazePCG.UI
                 output.Maze = result.Maze;
                 output.Metrics = result.Metrics;
                 output.Locks = result.Locks;
+                output.Guards = result.Guards;
                 string baseName = type == GeneratorType.Genetic ? $"Genetic [Target({profile.Name})]" : GeneratorFactory.Create(type).Name;
                 output.Name = $"{baseName} · {profile.Name}";
                 output.Note = $"{profile.Name}: {result.Attempts} tentativa(s), seed {result.SeedUsed}, " +
@@ -205,6 +221,7 @@ namespace MazePCG.UI
                 output.Name = generator.Name;
                 output.Ga = (generator as GeneticMazeGenerator)?.LastRun;
                 output.Locks = LockKeyGenerator.Place(output.Maze, doorCount, seed, keyStrategy);
+                output.Guards = GuardPlacer.Place(output.Maze, guardN, seed, output.Locks);
             }
 
             if (output.Locks.Count > 0) output.LockMetrics = LockKeyMetrics.Compute(output.Maze, output.Locks);
@@ -232,6 +249,7 @@ namespace MazePCG.UI
             gaStats = o.Ga;
             locks = o.Locks;
             lockMetrics = o.LockMetrics;
+            guardLayout = o.Guards;
             BuildGaChart();
             lastSolve = null;
             comparison.Clear();
@@ -239,6 +257,7 @@ namespace MazePCG.UI
 
             view.Build(maze);
             view.BuildLocks(locks);
+            BuildGuards();
             view.FitCamera(cam, (PanelWidth + 20f) * uiScale);
             if (adaptiveMode) StartPlaying();
         }
@@ -360,7 +379,66 @@ namespace MazePCG.UI
                 Seed = seed,
                 OptimalSteps = lockMetrics != null && lockMetrics.Solvable ? lockMetrics.StepsWithKeys : metrics.SolutionSteps
             }, locks);
+            player.Stats.Guards = guardLayout.Count;
             lastRun = null;
+
+            // os guardas recomeçam nas rotas; só atravessam portas que o jogador já abriu
+            BuildGuards();
+            var p = player;
+            guardPass = GuardNavigation.WithDoors(maze, locks, id => p.HasKey(id));
+            guardTimer = 0f;
+        }
+
+        // ---------- NPCs (R10) ----------
+
+        private void BuildGuards()
+        {
+            foreach (var g in guards)
+                if (g != null) Destroy(g.gameObject);
+            guards.Clear();
+            if (maze == null) return;
+            if (guardRoot == null) guardRoot = new GameObject("Guards").transform;
+
+            for (int i = 0; i < guardLayout.Count; i++)
+            {
+                var g = GuardController.Create(guardRoot);
+                g.Init(new GuardAgent(maze, guardLayout.Guards[i], i, currentSeed), maze, view);
+                guards.Add(g);
+            }
+        }
+
+        private void UpdateGuards()
+        {
+            if (player == null || !player.Running || guards.Count == 0 || maze == null) return;
+
+            int playerCell = maze.Index(player.Cell);
+            if (CheckCapture(playerCell)) return; // o jogador entrou na célula de um guarda
+
+            guardTimer += Time.deltaTime;
+            float interval = 1f / Mathf.Max(0.1f, guardStepsPerSecond);
+            while (guardTimer >= interval)
+            {
+                guardTimer -= interval;
+                foreach (var g in guards) g.Tick(playerCell, guardPass);
+
+                int spotted = 0;
+                foreach (var g in guards) spotted += g.Agent.TimesSpotted;
+                player.Stats.TimesSpotted = spotted;
+
+                if (CheckCapture(playerCell)) return;
+            }
+        }
+
+        private bool CheckCapture(int playerCell)
+        {
+            foreach (var g in guards)
+            {
+                if (g.Agent.Cell != playerCell) continue;
+                message = "Foste apanhado por um guarda!";
+                player.Caught();
+                return true;
+            }
+            return false;
         }
 
         private void StopPlaying()
@@ -477,7 +555,7 @@ namespace MazePCG.UI
             {
                 level = (DifficultyLevel)GUILayout.Toolbar((int)level, LevelLabels);
                 var p = DifficultyPresets.Get(level);
-                GUILayout.Label($"{p.Width}×{p.Height}, braid {p.BraidFraction:0.00}, saída: {p.ExitPlacement}, portas: {p.Doors}", Small());
+                GUILayout.Label($"{p.Width}×{p.Height}, braid {p.BraidFraction:0.00}, saída: {p.ExitPlacement}, portas: {p.Doors}, guardas: {p.Guards}", Small());
             }
             else
             {
@@ -492,6 +570,7 @@ namespace MazePCG.UI
                 placement = (ExitPlacement)GUILayout.Toolbar((int)placement, PlacementLabels);
                 doors = IntSlider("Portas e chaves", doors, 0, 6);
                 if (doors > 0) keysFarFromPath = GUILayout.Toggle(keysFarFromPath, " Chaves longe do caminho (máx. desvio)");
+                guardCount = IntSlider("Guardas (NPCs)", guardCount, 0, 6);
             }
 
             GUILayout.BeginHorizontal();
@@ -528,6 +607,7 @@ namespace MazePCG.UI
                 Row("Portas / chaves", $"{lockMetrics.Doors} ({(lockMetrics.Solvable ? "solúvel" : "SEM SOLUÇÃO")})");
                 Row("Passos com chaves", $"{lockMetrics.StepsWithKeys} (+{lockMetrics.Detour}, ×{lockMetrics.DetourRatio:0.00})");
             }
+            if (guardLayout.Count > 0) Row("Guardas (NPCs)", guardLayout.Count.ToString());
 
             if (gaStats != null)
             {
@@ -586,13 +666,28 @@ namespace MazePCG.UI
             adaptiveMode = newAdaptive;
             if (adaptiveMode && !playing && GUILayout.Button("Próximo labirinto adaptativo")) NextAdaptiveMaze();
 
+            if (guardLayout.Count > 0)
+            {
+                guardStepsPerSecond = FloatSlider("Velocidade dos guardas (cél/s)", guardStepsPerSecond, 1f, 8f);
+                if (playing)
+                {
+                    var states = new List<string>();
+                    foreach (var g in guards) states.Add(GuardStateLabel(g.Agent.State));
+                    GUILayout.Label("Guardas: " + string.Join(", ", states), Small());
+                }
+            }
+
             var s = playing ? player.Stats : lastRun;
             if (s != null)
             {
-                string state = playing ? "a jogar" : s.Completed ? "<color=#7f7>SAÍDA ENCONTRADA</color>" : "desistiu";
+                string state = playing ? "a jogar"
+                    : s.Completed ? "<color=#7f7>SAÍDA ENCONTRADA</color>"
+                    : s.CaughtByGuard ? "<color=#f66>APANHADO PELO GUARDA</color>"
+                    : "desistiu";
                 GUILayout.Label($"{state} · {s.TimeSeconds:0.0}s · {s.Moves} movimentos (ótimo {s.OptimalSteps}) · " +
                                 $"becos {s.DeadEndEntries} · recuos {s.Backtracks}" +
                                 (s.Doors > 0 ? $" · chaves {s.KeysCollected}/{s.Doors} · portas trancadas {s.LockedDoorBumps}" : "") +
+                                (s.Guards > 0 ? $" · visto {s.TimesSpotted}×" : "") +
                                 (playing ? "" : $" · eficiência {s.Efficiency:P0}"), Rich());
             }
             GUILayout.Label("Tentativas gravadas em Experiments/playtests/playtests.csv", Small());
@@ -622,7 +717,9 @@ namespace MazePCG.UI
             var items = new[]
             {
                 (view.StartColor, "Entrada"), (view.ExitColor, "Saída"), (view.VisitedColor, "Explorado"),
-                (view.PathColor, "Caminho"), (view.TrailColor, "Rasto do jogador")
+                (view.PathColor, "Caminho"), (view.TrailColor, "Rasto do jogador"),
+                (GuardController.PatrolColor, "Guarda: patrulha"), (GuardController.ChaseColor, "perseguição"),
+                (GuardController.SearchColor, "busca")
             };
             float x = PanelWidth + 30f, y = screenH - 34f;
             var old = GUI.color;
@@ -637,6 +734,17 @@ namespace MazePCG.UI
         }
 
         // ---------- helpers de UI ----------
+
+        private static string GuardStateLabel(GuardState state)
+        {
+            switch (state)
+            {
+                case GuardState.Chase: return "<color=#f55>persegue</color>";
+                case GuardState.Search: return "<color=#fa5>procura</color>";
+                case GuardState.Return: return "regressa";
+                default: return "patrulha";
+            }
+        }
 
         private static void Header(string text)
         {
