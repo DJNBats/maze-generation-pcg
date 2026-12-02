@@ -35,6 +35,10 @@ Funções de dificuldade e de fitness.
 - **GA:** população 40, até 80 gerações, torneio 3, crossover de 2 pontos (0,9), mutação gaussiana (0,02/gene, σ = 0,25),
   elitismo 2 e paragem após 30 gerações sem melhoria.
 - **Solvers:** BFS, DFS, Dijkstra e A\* (Manhattan), aplicados a cada labirinto.
+- **Portas e chaves (R09):** em cada um dos 630 labirintos são colocadas 2 portas com a estratégia `MaxDetour` (chaves
+  longe do caminho), e o `KeyDoorSolver` encontra o percurso mais curto que apanha as chaves.
+- **Guardas (R10):** nos mesmos labirintos, sem portas, são colocados 2 guardas. Um jogador-robô segue o caminho ótimo
+  sem reagir aos guardas e dá 2 passos por cada passo de um guarda.
 - Antes das medições há uma execução de aquecimento (JIT). Os geradores são determinísticos por seed: a mesma execução
   fora do Unity (.NET 8) produziu exatamente os mesmos labirintos e métricas, mudando só os tempos.
 
@@ -42,22 +46,25 @@ Funções de dificuldade e de fitness.
 
 | Algoritmo (30×30) | Tempo de geração (ms) |
 |---|---|
-| Recursive Division | 0,16 ± 0,03 |
-| Recursive Backtracker | 0,41 ± 0,05 |
-| Randomized Prim | 0,58 ± 0,58 |
-| Randomized Kruskal | 0,73 ± 1,8 |
-| GA [Engagement] | 2 190 ± 200 |
-| GA [SolutionLength] | 2 540 ± 470 |
-| GA [Complexity] | 2 840 ± 300 |
+| Recursive Division | 0,07 ± 0,01 |
+| Randomized Kruskal | 0,15 ± 0,01 |
+| Recursive Backtracker | 0,17 ± 0,01 |
+| Randomized Prim | 0,30 ± 0,60 |
+| GA [Engagement] | 1 330 ± 21 |
+| GA [Complexity] | 1 340 ± 20 |
+| GA [SolutionLength] | 1 360 ± 38 |
 
 - **Taxa de sucesso de 100 % em todos os algoritmos.** Nos construtivos isto decorre de produzirem árvores de cobertura.
   No GA decorre da representação: o genoma são pesos das paredes e a descodificação é um Kruskal por esses pesos, por
   isso qualquer genoma dá um labirinto ligado, sem reparação nem penalização.
 - O GA é cerca de 4 ordens de grandeza mais lento: cada labirinto custa até 40 × 80 = 3 200 avaliações, cada uma com uma
-  ordenação de ~1 700 pesos e um BFS. Mesmo assim, 3 s é aceitável para gerar níveis fora do jogo, mas não para
-  regenerar o labirinto durante o jogo.
-- Os desvios-padrão grandes do Prim e do Kruskal (0,58 ± 0,58; 0,73 ± 1,8) vêm de picos isolados (garbage collector).
-  Por isso, para comparar algoritmos, os nós explorados são uma métrica mais fiável do que o tempo.
+  ordenação de ~1 700 pesos e um BFS. Mesmo assim, cerca de 1,3 s é aceitável para gerar níveis fora do jogo, mas não
+  para regenerar o labirinto durante o jogo.
+- O desvio-padrão grande do Prim (0,30 ± 0,60) vem de picos isolados (garbage collector).
+- Os tempos absolutos dependem do estado da máquina. Numa execução anterior, com as mesmas seeds, o GA demorou
+  2,2–2,8 s e a ordem dos construtivos era outra, enquanto as métricas estruturais e os nós explorados foram
+  exatamente iguais. Por isso só as comparações relativas do tempo são fiáveis, e para comparar algoritmos os nós
+  explorados são melhores do que o tempo.
 
 ### 7.3 Estrutura dos labirintos
 
@@ -112,15 +119,15 @@ desvio-padrão das métricas), onde o GA é claramente o menos diverso.
 
 | 30×30 (todos os geradores) | Nós explorados | Fração explorada | Fronteira máx. | Tempo (ms) | Ótimo |
 |---|---|---|---|---|---|
-| BFS | 798 ± 140 | 0,89 | 17 ± 9 | 0,14 | 100 % |
-| DFS | 434 ± 160 | 0,48 | 56 ± 27 | 0,04 | 100 %\* |
-| Dijkstra | 798 ± 140 | 0,89 | 17 ± 9 | 0,19 | 100 % |
-| A\* | 645 ± 260 | 0,72 | 22 ± 13 | 0,24 | 100 % |
+| BFS | 798 ± 140 | 0,89 | 17 ± 9 | 0,04 | 100 % |
+| DFS | 434 ± 160 | 0,48 | 56 ± 27 | 0,02 | 100 %\* |
+| Dijkstra | 798 ± 140 | 0,89 | 17 ± 9 | 0,08 | 100 % |
+| A\* | 645 ± 260 | 0,72 | 22 ± 13 | 0,085 | 100 % |
 
 \* Em labirintos perfeitos só existe um caminho, por isso qualquer pesquisa completa o encontra. O DFS deixa de ser
 ótimo quando há ciclos (*braiding*); fica como experiência a acrescentar.
 
-- **BFS e Dijkstra** expandem exatamente os mesmos nós (custos uniformes). O Dijkstra é ~1,4× mais lento por causa da
+- **BFS e Dijkstra** expandem exatamente os mesmos nós (custos uniformes). O Dijkstra é ~2× mais lento por causa da
   fila de prioridade (O(log n) por operação, contra O(1) da fila FIFO).
 - **A\*** explora em média menos 19 % dos nós do que o BFS, mas cada expansão custa mais (heap e cálculo da heurística),
   por isso o tempo total não melhora a estas dimensões.
@@ -142,10 +149,77 @@ desvio-padrão das métricas), onde o GA é claramente o menos diverso.
 - Todos os tempos ficam abaixo de 1 ms. A estas dimensões a escolha do solver não tem impacto no jogo, mas o número de
   nós explorados mostra bem o comportamento de cada algoritmo.
 
-### 7.5 Limitações
+### 7.5 Portas e chaves (R09)
+
+| 30×30 | Passos sem chaves | Passos com chaves | Desvio (passos) | Passos com / sem chaves | Estados explorados |
+|---|---|---|---|---|---|
+| Recursive Backtracker | 238 ± 76 | 562 ± 150 | 323 ± 160 | 2,56 ± 1,0 | 1 360 ± 350 |
+| Randomized Prim | 67 ± 7 | 156 ± 25 | 89 ± 24 | 2,35 ± 0,39 | 1 570 ± 390 |
+| Randomized Kruskal | 93 ± 17 | 207 ± 32 | 114 ± 33 | 2,28 ± 0,49 | 1 580 ± 250 |
+| Recursive Division | 119 ± 29 | 258 ± 67 | 140 ± 67 | 2,26 ± 0,76 | 1 550 ± 420 |
+| GA [SolutionLength] | 304 ± 13 | 350 ± 16 | 46 ± 11 | 1,15 ± 0,04 | 1 700 ± 140 |
+| GA [Complexity] | 297 ± 15 | 340 ± 19 | 43 ± 17 | 1,15 ± 0,06 | 1 740 ± 150 |
+| GA [Engagement] | 262 ± 27 | 315 ± 20 | 52 ± 18 | 1,21 ± 0,10 | 1 710 ± 130 |
+
+- **Os 630 puzzles são todos solúveis** e foram sempre colocadas as 2 portas pedidas. Isto confirma a garantia por
+  construção: as portas ficam em pontes do caminho de solução e cada chave fica na zona alcançável antes da sua porta.
+- **Nos construtivos, as chaves mais do que duplicam o percurso** (2,3–2,6×). **No GA o efeito é pequeno**
+  (1,15–1,21×). A razão é estrutural: a solução do GA já percorre cerca de um terço das células, por isso não sobra
+  nenhuma zona longe do caminho onde esconder uma chave. A correlação de Spearman entre o rácio do desvio e o
+  comprimento relativo da solução é forte e negativa em todas as dimensões (ρ = −0,77 a −0,84).
+- **O Backtracker produz os maiores desvios absolutos** (323 passos em 30×30, contra 43–52 no GA). Os ramos sem saída
+  são longos, e a estratégia `MaxDetour` põe a chave no fundo de um deles. O desvio aumenta com a profundidade média
+  dos becos (ρ = 0,43 a 0,54).
+- **Custo computacional:** o `KeyDoorSolver` explora cerca de 44 % do espaço de estados (células × 2² combinações de
+  chaves), em todas as dimensões. Em 30×30 resolve em 0,2–0,3 ms, e a colocação das portas demora ~5 ms. O espaço
+  cresce com 2^k, mas com poucas portas o custo é desprezável.
+- **Implicação para o design:** portas e chaves são uma forma barata de alongar e complicar os labirintos construtivos,
+  sobretudo os do Backtracker. Nos labirintos do GA, que já são longos e sinuosos, quase não acrescentam percurso; aí
+  servem sobretudo para obrigar o jogador a seguir uma ordem.
+
+### 7.6 Guardas (R10)
+
+| 30×30 | Passos do robô | Taxa de captura | Vezes visto | Distância mínima a um guarda |
+|---|---|---|---|---|
+| Recursive Backtracker | 238 ± 76 | 27 % | 0,23 ± 0,43 | 2,6 ± 2,7 |
+| Randomized Prim | 67 ± 7 | 17 % | 0,20 ± 0,41 | 5,3 ± 4,7 |
+| Randomized Kruskal | 93 ± 17 | 20 % | 0,13 ± 0,35 | 3,7 ± 3,4 |
+| Recursive Division | 119 ± 29 | 27 % | 0,20 ± 0,41 | 3,0 ± 3,0 |
+| GA [SolutionLength] | 304 ± 13 | 93 % | 0,67 ± 0,61 | 0,1 ± 0,4 |
+| GA [Complexity] | 297 ± 15 | 90 % | 0,67 ± 0,55 | 0,17 ± 0,53 |
+| GA [Engagement] | 262 ± 27 | 83 % | 0,67 ± 0,55 | 0,4 ± 1,0 |
+
+A experiência mede quanto do caminho ótimo fica exposto às patrulhas. O robô não foge dos guardas, por isso o
+resultado é o perigo para um jogador que ignora a ameaça, e não o de um jogador real.
+
+- **Os mesmos 2 guardas são muito mais perigosos nos labirintos do GA:** a taxa de captura é de 83–93 % em 30×30,
+  contra 17–27 % nos construtivos. Em 10×10 a diferença é menor (93–100 % contra 57–77 %).
+- **Nos construtivos a captura desce com a dimensão** (66 % → 34 % → 23 % em média), porque o número de guardas é
+  fixo e a densidade de guardas cai. No GA mantém-se alta (97 % → 96 % → 89 %), porque o comprimento da solução cresce
+  com a área do labirinto. Dentro de cada dimensão, ser apanhado correlaciona com o comprimento do percurso
+  (ρ = 0,41 a 0,61).
+- **O comprimento do percurso não explica tudo.** Em 30×30 o Backtracker e o GA [Engagement] têm soluções de
+  comprimento relativo parecido (0,27 e 0,29), mas taxas de captura de 27 % e 83 %. Uma explicação possível é o
+  número de decisões no caminho: 22 no Backtracker e 114 no GA. No Backtracker, as zonas laterais onde os guardas
+  patrulham ligam-se ao caminho por poucas interseções; no GA, o caminho toca em quase todas. É só uma hipótese:
+  dentro dos construtivos as correlações com a estrutura são fracas (ρ ≈ 0,1). Confirmá-la exigiria medir
+  diretamente a sobreposição entre as rotas dos guardas e o caminho.
+- **32 % das capturas acontecem sem o guarda ter visto o jogador.** São encontros em esquinas e interseções, porque a
+  visão só funciona ao longo de corredores retos. Em 12 % das tentativas sem captura o robô foi visto, mas escapou,
+  porque é 2× mais rápido. A perseguição tem, portanto, um papel menor do que a patrulha.
+- **Implicação para o design:** o número de guardas não deve ser fixo por nível. Deve depender do gerador e do
+  comprimento da solução (por exemplo, guardas por célula do caminho), senão o mesmo nível fica muito mais difícil
+  com o GA.
+
+### 7.7 Limitações
 
 - As experiências usaram só labirintos perfeitos. Falta repetir com *braid* > 0 para comparar solvers com caminhos
   alternativos (onde o DFS deixa de ser ótimo).
+- A experiência dos guardas usa um robô que não reage ao perigo. Um agente que evita guardas (por exemplo, A\* com
+  custo extra perto das patrulhas) daria uma medida de dificuldade mais próxima de um jogador real.
+- A pontuação de dificuldade só usa a estrutura do labirinto e ignora as portas e os guardas. As secções 7.5 e 7.6
+  mostram que o efeito destas mecânicas depende muito do gerador, por isso a pontuação devia incluir o desvio imposto
+  pelas chaves e a exposição às patrulhas.
 - O orçamento do GA (40 × 80) é insuficiente para 30×30. Seria útil um estudo de sensibilidade à população e ao número
   de gerações.
 - Os pesos da pontuação de dificuldade e das funções de fitness foram definidos à mão. Devem ser calibrados com os
