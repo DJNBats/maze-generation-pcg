@@ -60,6 +60,13 @@ def mean_std_table(df, group, metrics):
     return pd.DataFrame(rows)
 
 
+def rate(df, column, name):
+    """Proporção de 1s por algoritmo × dimensão, formatada em percentagem."""
+    r = df.groupby(["algorithm", "size"], sort=False)[column].mean().rename(name).reset_index()
+    r[name] = r[name].map(lambda v: f"{v:.0%}")
+    return r
+
+
 def to_markdown(df):
     cols = list(df.columns)
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -177,8 +184,7 @@ def main():
         lk = pd.read_csv(lk_path)
         if not lk.empty:
             tl = mean_std_table(lk, ["algorithm", "size"], ["doors_placed", "base_steps", "steps_with_keys", "detour", "detour_ratio", "states_explored"])
-            tl = tl.merge(lk.groupby(["algorithm", "size"], sort=False)["solvable"].mean().rename("solvable_rate").reset_index(),
-                          on=["algorithm", "size"])
+            tl = tl.merge(rate(lk, "solvable", "solvable_rate"), on=["algorithm", "size"])
             (PLOTS / "tabelas_portas_chaves.md").write_text(to_markdown(tl), encoding="utf-8")
             grouped_bars(lk, "detour_ratio", "Passos com chaves / passos diretos", "algorithm", "lockkey_detour_ratio.png")
             grouped_bars(lk, "states_explored", "Estados explorados (célula, chaves)", "algorithm", "lockkey_states.png")
@@ -189,8 +195,7 @@ def main():
         npc = pd.read_csv(npc_path)
         if not npc.empty:
             tn = mean_std_table(npc, ["algorithm", "size"], ["player_steps", "times_spotted", "min_distance"])
-            tn = tn.merge(npc.groupby(["algorithm", "size"], sort=False)["caught"].mean().rename("capture_rate").reset_index(),
-                          on=["algorithm", "size"])
+            tn = tn.merge(rate(npc, "caught", "capture_rate"), on=["algorithm", "size"])
             (PLOTS / "tabelas_npc.md").write_text(to_markdown(tn), encoding="utf-8")
             grouped_bars(npc, "caught", "Taxa de captura do jogador-robô", "algorithm", "npc_capture_rate.png")
             grouped_bars(npc, "times_spotted", "Vezes que os guardas viram o jogador", "algorithm", "npc_times_spotted.png")

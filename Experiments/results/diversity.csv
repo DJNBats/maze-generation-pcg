@@ -11,12 +11,12 @@ Randomized Kruskal,30,30,0.49754
 Recursive Division,10,30,0.487356
 Recursive Division,20,30,0.495209
 Recursive Division,30,30,0.497368
-Genetic [Complexity],10,30,0.491315
-Genetic [Complexity],20,30,0.494782
-Genetic [Complexity],30,30,0.496998
 Genetic [SolutionLength],10,30,0.482222
 Genetic [SolutionLength],20,30,0.494743
 Genetic [SolutionLength],30,30,0.496486
+Genetic [Complexity],10,30,0.491315
+Genetic [Complexity],20,30,0.494782
+Genetic [Complexity],30,30,0.496998
 Genetic [Engagement],10,30,0.487407
 Genetic [Engagement],20,30,0.496201
 Genetic [Engagement],30,30,0.497971
