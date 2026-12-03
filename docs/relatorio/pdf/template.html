@@ -22,7 +22,7 @@ $endfor$
   <div class="capa-autores">
     <div class="capa-rotulo">Autores</div>
 $for(autores)$
-    <div>$autores.nome$ — n.º $autores.numero$</div>
+    <div>$autores.nome$$if(autores.numero)$ — n.º $autores.numero$$endif$</div>
 $endfor$
     <div class="capa-rotulo capa-docente">Docente</div>
     <div>$docente$</div>
