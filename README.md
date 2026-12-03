@@ -21,7 +21,7 @@ O enunciado completo está em [`docs/enunciado-Generating_Content-2026.pdf`](doc
 | R09 | Implementar obstáculos, portas ou chaves | Extensão | ✅ |
 | R10 | Desenvolver agentes inteligentes (NPCs) | Extensão | ✅ |
 | R11 | Implementar dificuldade adaptativa | Extensão | ✅ |
-| R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | 🟡 sessão guiada, questionário, protocolo e análise prontos; as sessões com jogadores não foram realizadas |
+| R12 | Realizar testes com jogadores e recolher feedback | Extensão avançada | ✅ estudo piloto com 2 jogadores (relatório, cap. 8) |
 
 ## Como usar
 

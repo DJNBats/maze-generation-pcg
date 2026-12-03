@@ -1,0 +1,3 @@
+timestamp,session_id,participant,runs_recorded,q_games_experience,q_puzzle_experience,q_doors_keys,q_guards,q_adaptive_fit,q_overall,favourite_trial,favourite_condition,comment
+2026-12-03T12:01:19,20261203-114920,P01,8,2,3,5,5,,5,4,gen:Genetic,
+2026-12-03T15:15:09,20261203-144548,P02,11,2,2,3,4,3,5,4,gen:RecursiveBacktracker,

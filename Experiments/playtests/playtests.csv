@@ -1,1 +1,20 @@
 timestamp,run_id,participant,block,trial,condition,generator,difficulty,width,height,seed,difficulty_score,solution_length,dead_ends,decisions_on_path,completed,timed_out,caught,time_s,moves,optimal_steps,efficiency,dead_end_entries,backtracks,unique_cells,doors,keys_collected,locked_door_bumps,guards,times_spotted
+2026-12-03T11:49:35,4f7a773a01,P01,practice,1,practice,Randomized Kruskal,custom,10,10,2033,0.579,25,27,12,1,0,0,13.46,44,44,1.000,0,1,35,1,1,0,1,0
+2026-12-03T11:51:34,5d5fb148c8,P01,generators,2,gen:RecursiveBacktracker,Recursive Backtracker,custom,20,20,3126,0.487,153,44,20,1,0,0,72.53,162,152,0.938,2,5,158,0,0,0,0,0
+2026-12-03T11:52:39,fe8486db11,P01,generators,3,gen:Prim,Randomized Prim,custom,20,20,3127,0.576,41,140,23,1,0,0,39.60,40,40,1.000,0,0,41,0,0,0,0,0
+2026-12-03T11:54:20,a9a6e046b5,P01,generators,4,gen:Genetic,Genetic [Engagement],custom,20,20,3129,0.651,135,86,56,1,0,0,58.62,152,134,0.882,0,2,144,0,0,0,0,0
+2026-12-03T11:55:35,73a53389cd,P01,generators,5,gen:RecursiveDivision,Recursive Division,custom,20,20,3128,0.605,65,119,32,1,0,0,42.70,74,64,0.865,0,1,70,0,0,0,0,0
+2026-12-03T11:56:11,07673789ba,P01,levels,6,level:Easy,Randomized Kruskal · Easy,Easy,10,10,3226,0.349,19,7,12,1,0,0,8.65,26,18,0.692,0,0,27,0,0,0,0,0
+2026-12-03T11:57:13,fb6e9d1bce,P01,levels,7,level:Medium,Randomized Kruskal · Medium,Medium,20,20,3227,0.440,45,71,18,1,0,0,42.12,82,74,0.902,0,2,68,1,1,0,1,0
+2026-12-03T12:00:23,042a75a8a3,P01,levels,8,level:Hard,Randomized Kruskal · Hard,Hard,30,30,3228,0.699,145,277,84,0,0,1,163.16,239,286,0.000,0,13,149,2,1,0,2,0
+2026-12-03T14:46:36,d80755f7af,P02,practice,1,practice,Randomized Kruskal,custom,10,10,2033,0.579,25,27,12,1,0,0,35.41,76,44,0.579,1,6,38,1,1,0,1,0
+2026-12-03T14:48:06,aaa947aecd,P02,generators,2,gen:Prim,Randomized Prim,custom,20,20,4127,0.579,43,137,27,1,0,0,11.29,44,42,0.955,0,1,44,0,0,0,0,0
+2026-12-03T14:50:45,a673bbe172,P02,generators,3,gen:RecursiveDivision,Recursive Division,custom,20,20,4128,0.585,65,103,26,1,0,0,21.61,66,64,0.970,0,1,66,0,0,0,0,0
+2026-12-03T14:55:08,cd7496e241,P02,generators,4,gen:RecursiveBacktracker,Recursive Backtracker,custom,20,20,4126,0.450,131,40,16,1,0,0,46.19,132,130,0.985,0,2,131,0,0,0,0,0
+2026-12-03T14:58:19,13892960fa,P02,generators,5,gen:Genetic,Genetic [Engagement],custom,20,20,4129,0.698,163,95,65,1,0,0,117.60,172,162,0.942,1,2,168,0,0,0,0,0
+2026-12-03T15:00:47,c8b3f62831,P02,levels,6,level:Medium,Randomized Kruskal · Medium,Medium,20,20,4227,0.451,47,70,25,1,0,0,28.54,56,48,0.857,1,2,55,1,1,0,1,0
+2026-12-03T15:07:12,1646ecd99d,P02,levels,7,level:Hard,Randomized Kruskal · Hard,Hard,30,30,4228,0.682,123,260,66,0,1,0,300.01,310,282,0.000,3,14,149,2,2,0,2,0
+2026-12-03T15:09:23,ad9427cf6f,P02,levels,8,level:Easy,Randomized Kruskal · Easy,Easy,10,10,4226,0.374,21,10,9,1,0,0,6.68,20,20,1.000,0,0,21,0,0,0,0,0
+2026-12-03T15:10:20,8c251841b9,P02,adaptive,9,adaptive,"Randomized Kruskal · Adaptive(0,25)",adaptive:0.25,18,18,4326,0.387,43,39,20,1,0,0,22.39,54,42,0.778,0,3,49,1,1,0,1,0
+2026-12-03T15:11:16,ff9c1e27b0,P02,adaptive,10,adaptive,"Randomized Kruskal · Adaptive(0,31)",adaptive:0.31,19,19,4327,0.483,59,66,27,0,0,1,37.17,73,94,0.000,0,3,70,1,0,0,1,1
+2026-12-03T15:13:10,e17237899b,P02,adaptive,11,adaptive,"Randomized Kruskal · Adaptive(0,19)",adaptive:0.19,16,16,4328,0.395,39,35,17,1,0,0,35.08,112,66,0.589,1,7,79,1,1,0,1,0

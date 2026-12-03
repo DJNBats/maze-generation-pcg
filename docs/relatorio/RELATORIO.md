@@ -35,8 +35,8 @@ experimentalmente diferentes abordagens. Em concreto:
 5. Avaliar os geradores e os solvers com experiências controladas (30 seeds por configuração).
 6. Acrescentar mecânicas de jogo — portas e chaves, guardas (NPCs) e dificuldade adaptativa — e estudar como
    interagem com a estrutura dos labirintos.
-7. Preparar testes com jogadores para verificar se as medidas estruturais correspondem à experiência real. A
-   ferramenta e o protocolo foram desenvolvidos, mas as sessões não chegaram a ser realizadas (capítulo 8).
+7. Testar o jogo com jogadores para verificar se as medidas estruturais correspondem à experiência real. Foi feito um
+   estudo piloto com 2 participantes (capítulo 8).
 
 ### 1.3 Contribuições
 
@@ -50,14 +50,14 @@ experimentalmente diferentes abordagens. Em concreto:
 - Uma avaliação experimental com 630 labirintos (7 variantes × 3 dimensões × 30 seeds), com análise de
   expressividade, comparação de solvers e o efeito das portas e dos guardas em cada gerador.
 - Uma ferramenta de testes com jogadores integrada no jogo (sessão guiada, ordem contrabalançada, questionários) e o
-  respetivo protocolo, prontos a usar, embora as sessões não tenham sido realizadas.
+  respetivo protocolo, e um estudo piloto com 2 participantes.
 
 ### 1.4 Estrutura do relatório
 
 O capítulo 2 apresenta o enquadramento e o trabalho relacionado. O capítulo 3 descreve a arquitetura e a
 representação do labirinto. Os capítulos 4 e 5 explicam os algoritmos de geração e de resolução, e o capítulo 6 a
 modelação da dificuldade e das funções de fitness. O capítulo 7 apresenta a avaliação experimental e o capítulo 8 o
-desenho dos testes com jogadores. O capítulo 9 discute os resultados e as limitações, e o capítulo 10 conclui e propõe trabalho
+estudo piloto com jogadores. O capítulo 9 discute os resultados e as limitações, e o capítulo 10 conclui e propõe trabalho
 futuro.
 
 ## 2. Background and Related Work
@@ -544,8 +544,9 @@ exemplo, o rácio da solução raramente passa 0,5.
 - Na secção 7.3 a pontuação classifica o Backtracker como o gerador mais fácil, contra a intuição de que os seus
   corredores longos e becos profundos são difíceis para um humano.
 
-Os testes com jogadores do capítulo 8 foram desenhados para verificar e calibrar esta fórmula, mas não foram
-realizados, por isso a fórmula continua por validar.
+O estudo piloto do capítulo 8 dá uma primeira indicação, com só 2 participantes: a dificuldade percebida acompanhou
+os níveis, mas entre os geradores seguiu o comprimento da solução e não a pontuação, e os becos quase não contaram.
+Calibrar os pesos exige mais participantes.
 
 ### 6.3 Funções de fitness (R07)
 
@@ -623,7 +624,8 @@ A regra é deliberadamente simples e assimétrica: falhar baixa o nível mais de
 para evitar frustração. São precisos 9 sucessos claros seguidos para ir de 0 a 1 (7 a partir do nível inicial).
 
 **Limitações:** os limiares (0,4, 0,7, 0,45 s e 1,2 s) foram definidos à mão. O bloco C dos testes com jogadores
-(capítulo 8) foi desenhado para avaliar se o ajuste corresponde à perceção dos jogadores, mas não foi realizado.
+(capítulo 8) avalia se o ajuste corresponde à perceção dos jogadores. No estudo piloto só um participante o jogou, e
+em 3 labirintos o nível quase não se afastou do ponto de partida.
 
 ## 7. Experimental Evaluation
 
@@ -712,8 +714,9 @@ para evitar frustração. São precisos 9 sucessos claros seguidos para ir de 0 
 
 **Pontuação de dificuldade:** o GA obtém as pontuações mais altas (0,75–0,78) e o Backtracker as mais baixas (0,50 em
 30×30), porque a fórmula valoriza decisões e becos. No entanto, a intuição diz que o Backtracker, com corredores longos
-e becos profundos, pode ser *mais* difícil para um humano. Sem testes com jogadores esta divergência fica por
-esclarecer; é discutida na secção 9.5.
+e becos profundos, pode ser *mais* difícil para um humano. O estudo piloto (secção 8.4) aponta nesse sentido: os
+2 participantes acharam o Backtracker mais difícil do que o Prim e a Recursive Division. A secção 9.5 discute este
+ponto.
 
 **Diversidade:** a distância de Hamming média entre pares é ≈ 0,47–0,50 para todos os algoritmos. Duas árvores de
 cobertura aleatórias da mesma grelha diferem sempre em cerca de metade das paredes, por isso esta métrica não
@@ -832,15 +835,14 @@ resultado é o perigo para um jogador que ignora a ameaça, e não o de um jogad
 
 ## 8. Gameplay and User Evaluation
 
-Este capítulo descreve os testes com jogadores que foram **desenhados e implementados, mas não realizados**. A
-ferramenta está integrada no jogo e testada (testes EditMode), e o protocolo está escrito, mas não houve sessões com
-participantes dentro do prazo do trabalho. Por isso não há resultados de jogadores neste relatório, e as conclusões
-dos capítulos 7, 9 e 10 assentam apenas nas métricas estruturais e nas simulações.
+Este capítulo apresenta um **estudo piloto com 2 participantes**. O protocolo prevê 4 a 12, por isso os resultados
+servem para verificar o protocolo e a ferramenta e para dar primeiras indicações, mas **não permitem generalizar**.
+Todos os números são descritivos.
 
 ### 8.1 Objetivos
 
-Os testes foram desenhados para verificar se as medidas estruturais e o modelo de dificuldade correspondem à
-experiência real de navegação. As questões são quatro:
+Os testes verificam se as medidas estruturais e o modelo de dificuldade correspondem à experiência real de navegação.
+As questões são quatro:
 - **Q1:** A dificuldade percebida acompanha os níveis e a pontuação de dificuldade?
 - **Q2:** Os jogadores distinguem os geradores?
 - **Q3:** As medidas objetivas de navegação acompanham a perceção?
@@ -848,7 +850,7 @@ experiência real de navegação. As questões são quatro:
 
 O protocolo completo está em [`docs/playtests/PROTOCOLO.md`](../playtests/PROTOCOLO.md).
 
-### 8.2 Método planeado
+### 8.2 Método
 
 - **Desenho:** intra-sujeitos. Cada participante joga um labirinto de treino e depois três blocos:
   - **A:** 4 geradores em 20×20, sem portas nem guardas.
@@ -863,54 +865,104 @@ O protocolo completo está em [`docs/playtests/PROTOCOLO.md`](../playtests/PROTO
 - **Medidas subjetivas:** depois de cada labirinto, 5 perguntas de Likert de 1 a 5 (dificuldade, gosto, sentir-se
   perdido, frustração, vontade de repetir). No fim, um questionário com a experiência prévia, a opinião sobre as
   mecânicas e o labirinto preferido.
-- **Execução:** a aplicação conduz a sessão e esconde os nomes dos geradores e as métricas.
+- **Execução:** a aplicação conduz a sessão (`Playtesting/`, `UI/MazeApp.Playtest.cs`), aplica o limite de tempo,
+  mostra os questionários e esconde os nomes dos geradores e as métricas. Grava três ficheiros em
+  `Experiments/playtests/`: tentativas, respostas por labirinto e questionário final.
 - **Análise:** descritiva (médias ± desvio-padrão, correlações de Spearman), feita com
-  `Experiments/analyze_playtests.py`.
+  `Experiments/analyze_playtests.py`. O labirinto de treino fica de fora.
 
-### 8.3 Ferramenta implementada
+As sessões de ensaio feitas pelos autores para testar a ferramenta foram apagadas e não entram nos dados.
 
-- **Sessão guiada** (`Playtesting/PlaytestSession.cs`, `UI/MazeApp.Playtest.cs`):
-  - O investigador escolhe o código do participante e os blocos a incluir.
-  - A aplicação gera cada labirinto pela ordem contrabalançada, aplica o limite de tempo e mostra o questionário
-    depois de cada tentativa e no fim.
-  - Durante a sessão o painel não mostra os nomes dos geradores nem as métricas.
-- **Registos** em `Experiments/playtests/`:
-  - `playtests.csv`: desempenho e métricas do labirinto de cada tentativa.
-  - `questionnaire.csv`: respostas por labirinto, ligadas à tentativa por um identificador.
-  - `participants.csv`: questionário final.
-- **Análise** (`Experiments/analyze_playtests.py`):
-  - Resumo por condição.
-  - Ordenação dos níveis pela dificuldade percebida.
-  - Correlações de Spearman entre a perceção e as métricas.
-  - Evolução do nível adaptativo.
-  - Gráficos.
-- **Testes automáticos** (`PlaytestTests`, 10 testes): confirmam o contrabalançamento (cada condição uma vez por
-  posição; cada par ordenado uma vez), o determinismo do plano, o fluxo da sessão e a consistência dos ficheiros CSV.
+### 8.3 Participantes
 
-A ferramenta foi usada em sessões de ensaio pelos autores, para verificar o funcionamento. Esses registos foram
-apagados e não contam como dados.
+Participaram 2 pessoas (P01 e P02), no dia 3 de dezembro de 2026. Ambas jogam videojogos com pouca frequência
+(2 em 5) e têm pouca experiência com labirintos ou *puzzles* (3 e 2 em 5).
 
-### 8.4 O que fica por avaliar
+| Participante | Blocos jogados | Labirintos analisados | Ordem no bloco A | Ordem no bloco B |
+|---|---|---|---|---|
+| P01 | treino, A, B | 7 | Backtracker, Prim, GA, Rec. Division | Fácil, Médio, Difícil |
+| P02 | treino, A, B, C | 10 | Prim, Rec. Division, Backtracker, GA | Médio, Difícil, Fácil |
 
-Sem sessões, as quatro questões da secção 8.1 ficam sem resposta. As mais importantes são:
-- **Q1:** a pontuação de dificuldade e os níveis correspondem à dificuldade sentida? A secção 9.5 explica porque esta
-  questão é relevante (o caso do Backtracker).
-- **Q4:** a dificuldade adaptativa, cujas regras foram definidas à mão, mantém o desafio ajustado ao jogador?
+O P01 fez a sessão sem o bloco C, por isso só há dados da dificuldade adaptativa do P02. No total foram analisadas
+17 tentativas. Nenhum participante deixou comentários escritos.
 
-Para as realizar basta seguir o protocolo. A secção 2 do protocolo recomenda 4 a 12 participantes, e cada sessão
-completa demora 20 a 30 minutos. A análise correria sem alterações sobre os ficheiros produzidos.
+### 8.4 Resultados
 
-### 8.5 Limitações do desenho
+**Resumo por condição** (média dos 2 participantes; o bloco C tem 3 tentativas de um só participante):
 
-Mesmo quando forem realizados, os testes terão limitações que convém ter presentes:
-- A amostra prevista é pequena e de conveniência.
-- A vista de cima mostra o labirinto inteiro, por isso a dificuldade depende do planeamento e não da memória espacial.
-- A ordem dos blocos é fixa.
-- O bloco B varia vários fatores ao mesmo tempo.
-- Cada conceito é medido com uma só pergunta.
-- O investigador está presente durante o jogo.
+| Condição | Pontuação de dificuldade | Saída encontrada | Tempo (s) | Dificuldade percebida | Gosto | Perdido | Repetir |
+|---|---|---|---|---|---|---|---|
+| A: Prim | 0,58 | 2/2 | 25 | 2,0 | 2,5 | 1,5 | 2,5 |
+| A: Rec. Division | 0,60 | 2/2 | 32 | 2,5 | 3,5 | 2,0 | 2,0 |
+| A: Backtracker | 0,47 | 2/2 | 59 | 3,0 | 3,5 | 3,0 | 4,5 |
+| A: GA (Engagement) | 0,67 | 2/2 | 88 | 3,5 | 3,5 | 3,5 | 3,0 |
+| B: Fácil | 0,36 | 2/2 | 8 | 1,0 | 1,0 | 1,0 | 1,0 |
+| B: Médio | 0,45 | 2/2 | 35 | 3,0 | 3,5 | 1,5 | 3,5 |
+| B: Difícil | 0,69 | 0/2 | – | 5,0 | 4,5 | 4,5 | 4,0 |
+| C: Adaptativo | 0,42 | 2/3 | 29 | 2,3 | 3,0 | 1,7 | 3,0 |
 
-A secção 9 do protocolo discute estes pontos.
+O tempo é a média só das tentativas concluídas. As tabelas completas e os gráficos estão em
+`Experiments/playtests/analysis/`.
+
+*Figuras a acrescentar: `pt_blocks.png` (dificuldade percebida, gosto e tempo por condição) e
+`pt_perceived_vs_score.png`.*
+
+**Q1: os níveis e a pontuação de dificuldade.**
+- **Os dois participantes ordenaram os três níveis como o modelo prevê:** Fácil < Médio < Difícil, em sentido estrito.
+  O Fácil teve 1 em 5 nos dois casos e o Difícil 5 em 5 nos dois.
+- **O nível Difícil não foi concluído por nenhum dos dois.** O P01 foi apanhado por um guarda aos 163 s e o P02
+  esgotou os 5 minutos. Com 30×30, 2 portas e 2 guardas, o percurso com chaves tem cerca de 280 passos, e os dois
+  participantes recuaram 13 a 14 vezes. O nível Difícil parece demasiado exigente para jogadores pouco experientes.
+- Juntando todas as tentativas, a dificuldade percebida acompanha a pontuação de dificuldade (ρ = +0,67, n = 17).
+  No entanto, acompanha ainda mais o comprimento da solução (ρ = +0,76) e sobretudo o tempo gasto (ρ = +0,90).
+
+**Q2: os geradores.**
+- Os jogadores ordenaram os geradores por dificuldade como **GA (3,5) > Backtracker (3,0) > Recursive Division
+  (2,5) > Prim (2,0)**. É exatamente a ordem do comprimento médio da solução (149, 142, 65 e 42 células) e do tempo
+  gasto.
+- **A pontuação de dificuldade ordena-os de outra forma.** Coloca o Backtracker como o mais fácil (0,47) e o Prim e a
+  Recursive Division acima dele (0,58 e 0,60). Para estes dois jogadores, a intuição discutida na secção 7.3
+  confirma-se: o Backtracker é mais difícil do que a pontuação diz, e o Prim mais fácil.
+- **Os becos quase não enganaram os jogadores.** Em 17 tentativas houve só 8 entradas em becos, em labirintos com
+  1 599 becos no total. No Prim, com 138 becos por labirinto, nenhum dos dois entrou num único beco. Com a vista de
+  cima os becos veem-se de longe e evitam-se, por isso a parte da pontuação que premeia os becos (15 %) não se traduz
+  em dificuldade.
+- **Gosto:** o labirinto preferido foi o do GA para o P01 e o do Backtracker para o P02, os dois geradores com
+  soluções mais longas. O Prim teve o gosto mais baixo do bloco (2,5) e o Backtracker a maior vontade de repetir (4,5).
+
+**Q3: medidas objetivas e perceção.**
+- A eficiência no bloco A foi muito alta (0,87 a 1,0): com o labirinto todo visível, os jogadores seguem quase o
+  caminho ótimo nos labirintos sem portas.
+- Sentir-se perdido acompanha os recuos (ρ = +0,50), mas não as entradas em becos (ρ = +0,14), que quase não
+  aconteceram.
+- O gosto aumentou com a dificuldade percebida (ρ = +0,83): os labirintos mais fáceis foram os menos apreciados, e o
+  nível Fácil teve 1 em 5 de gosto nos dois casos. A frustração também aumentou com a dificuldade (ρ = +0,65), mas
+  menos.
+
+**Q4: portas, guardas e dificuldade adaptativa.**
+- No questionário final, as portas e chaves tiveram 4 em 5 (respostas 5 e 3) e os guardas 4,5 (respostas 5 e 4).
+  Os dois deram 5 à experiência no geral.
+- **Dificuldade adaptativa (só o P02):** o nível passou de 0,25 para 0,31, depois de um labirinto concluído com
+  eficiência 0,78 mas devagar (+0,06). Voltou a descer para 0,19 quando o jogador foi apanhado por um guarda (−0,12).
+  Os três labirintos ficaram entre o Fácil e o Médio. O P02 deu 3 em 5 à pergunta "a dificuldade ajustou-se bem".
+  Com 3 labirintos e passos de 0,06–0,12, o nível quase não se afasta do ponto de partida. São precisos mais
+  labirintos ou um passo maior para o ajuste se notar. (*Figura a acrescentar: `pt_adaptive.png`.*)
+
+### 8.5 Limitações
+
+- **Só 2 participantes.** É um estudo piloto. As médias, as ordenações e as correlações podem mudar com mais pessoas.
+  As correlações juntam 17 tentativas de 2 pessoas, que não são independentes. Não foram feitos testes estatísticos.
+- **Contrabalançamento incompleto.** No bloco A só foram usadas 2 das 4 ordens previstas e no bloco B 2 das 6, por
+  isso os efeitos de ordem não estão equilibrados.
+- **Dados da dificuldade adaptativa de um só participante.** Não chegam para avaliar a regra.
+- **Dois participantes com perfil semelhante** (pouca experiência em jogos), o que não representa jogadores mais
+  experientes.
+- **Limitações do próprio desenho** (secção 9 do protocolo):
+  - A vista de cima mostra o labirinto inteiro.
+  - A ordem dos blocos é fixa.
+  - O bloco B varia vários fatores ao mesmo tempo.
+  - Cada conceito é medido com uma só pergunta.
+  - O investigador está presente durante o jogo.
 
 ## 9. Discussion
 
@@ -976,17 +1028,22 @@ premeia decisões e becos. A intuição diz que os corredores longos e os becos 
 difíceis para um humano, e a vista de cima, que mostra o labirinto inteiro, favorece o planeamento e pode tornar os
 labirintos de muitas escolhas mais fáceis do que as métricas sugerem.
 
-Como os testes com jogadores não foram realizados, **não é possível dizer qual das duas leituras está certa**. Todas as
-afirmações deste relatório sobre "dificuldade" referem-se, portanto, à dificuldade *estrutural* medida pela pontuação,
-e não à dificuldade sentida. Ficam em aberto, em particular:
-- se a dificuldade sentida aumenta do nível Fácil para o Difícil, como o modelo pressupõe;
-- se os jogadores acham o Backtracker mais fácil ou mais difícil do que o GA;
-- se as medidas objetivas de navegação (tempo, entradas em becos, recuos) acompanham a pontuação;
-- se a dificuldade adaptativa mantém o desafio ajustado ao jogador.
+O estudo piloto (capítulo 8), com só 2 participantes, dá as primeiras indicações:
 
-Os resultados das simulações dão algumas indicações indiretas. Por exemplo, a exposição muito maior aos guardas nos
-labirintos do GA (secção 7.6) sugere que, com as mecânicas ativas, o GA seria de facto mais difícil. No entanto, não
-substituem a avaliação com jogadores.
+- **Os níveis funcionam.** Os dois participantes ordenaram Fácil < Médio < Difícil exatamente como o modelo prevê.
+  O nível Difícil, porém, não foi concluído por nenhum deles, o que sugere que está demasiado exigente para jogadores
+  pouco experientes.
+- **Entre os geradores, a perceção seguiu o comprimento da solução e não a pontuação.** A ordem percebida foi
+  GA > Backtracker > Recursive Division > Prim, igual à do comprimento da solução e do tempo gasto. A pontuação põe o
+  Backtracker em último. A intuição da secção 7.3 confirma-se para estes dois jogadores.
+- **Os becos quase não pesaram.** Com a vista de cima os jogadores viram os becos e evitaram-nos: houve 8 entradas em
+  becos em 17 tentativas. A parte da pontuação que premeia os becos e as decisões (35 %) mede armadilhas que, nesta
+  vista, quase não armadilham. Na primeira pessoa o resultado seria provavelmente outro.
+
+Se estas indicações se confirmarem com mais participantes, a fórmula devia dar mais peso ao comprimento da solução e
+menos aos becos, ou ser calibrada separadamente para cada tipo de vista. Com 2 participantes isto é uma hipótese, não
+uma conclusão. Por isso, as afirmações deste relatório sobre "dificuldade" continuam a referir-se sobretudo à
+dificuldade *estrutural* medida pela pontuação.
 
 ### 9.6 Limitações
 
@@ -1000,17 +1057,17 @@ substituem a avaliação com jogadores.
   para um jogador real.
 - **Métrica de diversidade.** A distância de Hamming entre paredes não distingue os geradores (≈ 0,5 para todos);
   a diversidade foi avaliada sobretudo no espaço das métricas.
-- **Sem avaliação com jogadores.** É a limitação principal. A ferramenta e o protocolo estão prontos, mas as sessões
-  não foram realizadas. O modelo de dificuldade, as funções de fitness e a dificuldade adaptativa foram avaliados
-  apenas por métricas e simulação, nunca pela experiência de jogadores reais.
+- **Avaliação com jogadores muito limitada.** É a limitação principal. O estudo piloto teve 2 participantes com perfil
+  semelhante, o contrabalançamento ficou incompleto e a dificuldade adaptativa só foi jogada por um deles. Os
+  resultados do capítulo 8 são indicações, não conclusões.
 
 ## 10. Conclusion and Future Work
 
 ### 10.1 Conclusões
 
 Foi desenvolvido em Unity/C# um sistema completo de geração, resolução e avaliação de labirintos, que cumpre os
-requisitos obrigatórios R01–R08 e as extensões R09–R11. Da extensão avançada R12 foram feitos a ferramenta e o
-protocolo dos testes com jogadores, mas não as sessões.
+requisitos obrigatórios R01–R08 e as extensões R09–R11. A extensão avançada R12 foi cumprida com uma ferramenta de
+testes integrada no jogo, um protocolo e um estudo piloto com 2 participantes.
 
 As principais conclusões da avaliação experimental são:
 
@@ -1025,15 +1082,16 @@ As principais conclusões da avaliação experimental são:
 4. **As mecânicas de jogo interagem com o gerador**: as chaves pouco acrescentam nos labirintos do GA e os guardas
    são muito mais perigosos neles. A dificuldade deve, por isso, ser avaliada sobre o conteúdo completo e não só sobre
    a estrutura.
-5. **O modelo de dificuldade continua por validar com jogadores.** A ferramenta e o protocolo de testes estão
-   prontos, mas as sessões não foram realizadas. Por isso, as conclusões sobre dificuldade referem-se à estrutura dos
-   labirintos e não à experiência de quem os joga.
+5. **O estudo piloto sugere que o modelo de dificuldade acerta nos níveis, mas não entre geradores.** Os 2
+   participantes ordenaram os níveis como previsto, mas entre os geradores seguiram o comprimento da solução e não a
+   pontuação. Com a vista de cima os becos quase não contaram. A confirmar com mais participantes.
 
 ### 10.2 Trabalho futuro
 
-- **Realizar os testes com jogadores** seguindo o protocolo já preparado (capítulo 8), e usar os dados para
-  **calibrar o modelo de dificuldade**: por exemplo, ajustar os pesos da pontuação por regressão sobre a dificuldade
-  percebida e incluir nela as portas e os guardas.
+- **Alargar os testes com jogadores** a pelo menos 12 participantes, para completar o contrabalançamento, e usar os
+  dados para **calibrar o modelo de dificuldade**: por exemplo, ajustar os pesos da pontuação por regressão sobre a
+  dificuldade percebida e incluir nela as portas e os guardas. Rever também o nível Difícil e o passo da dificuldade
+  adaptativa, que no estudo piloto se mostraram demasiado exigente e demasiado lento, respetivamente.
 - **Explorar outros métodos de pesquisa**: *simulated annealing* e, sobretudo, algoritmos de qualidade-diversidade como
   o MAP-Elites (Mouret & Clune, 2015), que procuram labirintos bons **e** diferentes, respondendo diretamente à falta
   de variedade do GA.
