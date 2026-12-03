@@ -162,7 +162,10 @@ Experiments/
 docs/
   enunciado-...pdf             Enunciado do trabalho
   playtests/PROTOCOLO.md       Protocolo dos testes com jogadores
-  relatorio/RELATORIO.md       Rascunho do relatório
+  relatorio/RELATORIO.md       Relatório (fonte em Markdown)
+  relatorio/RELATORIO.pdf      Relatório em PDF (formato académico)
+  relatorio/figuras/           Figuras próprias do relatório (make_figures.py)
+  relatorio/pdf/               Template, estilo e script de geração do PDF
 ```
 
 ## Como abrir o projeto no Unity
@@ -176,4 +179,16 @@ docs/
 
 ## Relatório
 
-O esqueleto do relatório, com a estrutura sugerida no enunciado, está em [`docs/relatorio/RELATORIO.md`](docs/relatorio/RELATORIO.md).
+O relatório segue a estrutura sugerida no enunciado e está em [`docs/relatorio/RELATORIO.pdf`](docs/relatorio/RELATORIO.pdf)
+(fonte em [`docs/relatorio/RELATORIO.md`](docs/relatorio/RELATORIO.md)). Os dados da capa (instituição, curso, docente e
+autores) estão no bloco YAML no início do `RELATORIO.md`.
+
+Para gerar de novo o PDF depois de alterar o texto (requer pandoc ≥ 3, Node com Playwright, poppler e Python com
+`beautifulsoup4`, `pypdf` e `reportlab`):
+
+```bash
+bash docs/relatorio/pdf/build.sh
+```
+
+O script numera figuras, tabelas e equações, resolve as referências cruzadas (`@fig:…`, `@tbl:…`, `@eq:…`) e preenche o
+índice e as listas de figuras e de tabelas com os números de página.
