@@ -1,16 +1,16 @@
 ---
 title: "Geração Procedural de Labirintos: Abordagens Construtivas e Baseadas em Pesquisa"
 subtitle: "Relatório do Trabalho Prático «Generating Content — Maze Generation»"
-instituicao: "[Instituição]"
-escola: "[Faculdade / Departamento]"
-curso: "[Curso]"
+instituicao: "Universidade Técnica do Atlântico (UTA)"
+escola: "ISECMAR"
+curso: "LEIT — 4.º ano"
 unidade: "Inteligência Artificial para Jogos"
 anoletivo: "2026/2027"
-docente: "[Nome do docente]"
+docente: "Estanislau Lima"
 autores:
-  - nome: "[Nome do estudante]"
-    numero: "[número]"
-local: "[Cidade]"
+  - nome: "Dalton"
+  - nome: "Flávio"
+local: "Mindelo"
 data: "dezembro de 2026"
 lang: pt-PT
 ---
